@@ -223,9 +223,9 @@ const Partners = () => {
           />
         </div>
 
-        <PartnersCenterBrandShowcase showcase={partnerCenterShowcase} />
+        {/* <PartnersCenterBrandShowcase showcase={partnerCenterShowcase} /> */}
 
-        <PartnersSponsorTiers tiers={sponsorTierCards} />
+        {/* <PartnersSponsorTiers tiers={sponsorTierCards} /> */}
       </div>
     </section>
   );
