@@ -4,11 +4,37 @@ import { X, CheckCircle, Sparkle, Ticket } from "@phosphor-icons/react";
 import StepperForm from "@/components/registration/StepperForm";
 import { useEffect, useState } from "react";
 import { ConfettiSideCannons } from "@/components/animation/confetti-side-cannons";
+import { AuroraText } from "@/components/animation/AuroraText";
+
+function isOrganisationRegistration(registration) {
+  const type = registration?.registration_type;
+  const typeId = Number(
+    registration?.registration_type_id ?? type?.id ?? type,
+  );
+  const typeName = String(
+    type?.name ?? type?.label ?? type?.value ?? type ?? "",
+  ).toLowerCase();
+
+  return (
+    typeId === 2 ||
+    typeId === 3 ||
+    ["corporate", "organisation", "organization", "sponsored"].some((name) =>
+      typeName.includes(name),
+    ) ||
+    Boolean(
+      registration?.institute_register_number ||
+        registration?.institute_id_image ||
+        registration?.institute?.id,
+    )
+  );
+}
 
 export default function PayementStepper({ registration, userId, onClose }) {
   void userId;
   const [identifier, setIdentifier] = useState("");
   const [isClosing, setIsClosing] = useState(false);
+  const isOrganisation = isOrganisationRegistration(registration);
+  const paymentStep = isOrganisation ? "5" : "4";
 
   const handleClose = () => {
     setIsClosing(true);
@@ -49,7 +75,7 @@ export default function PayementStepper({ registration, userId, onClose }) {
             type="button"
             onClick={handleClose}
             aria-label="Close payment stepper"
-            className="absolute right-4 top-4 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border/60 bg-white/90 text-foreground shadow-lg transition-all hover:bg-accent hover:text-accent-foreground hover:scale-110 hover:shadow-accent/40 focus-visible:ring-4 focus-visible:ring-accent/20"
+            className="absolute right-4 top-4 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border/60 bg-background/90 text-ink-soft shadow-lg transition-all hover:bg-accent hover:text-accent-foreground hover:scale-110 hover:shadow-accent/40 focus-visible:ring-4 focus-visible:ring-accent/20"
           >
             <X size={18} weight="bold" className="transition-transform hover:rotate-90" />
           </button>
@@ -64,9 +90,9 @@ export default function PayementStepper({ registration, userId, onClose }) {
                 </div>
                 <h1 className="mt-3 font-serif text-3xl font-bold tracking-tight text-foreground sm:text-4xl md:text-5xl">
                   Finish your{" "}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent via-primary to-success">
+                  <AuroraText colors={["#FFD700", "#FF8C00", "#FF4D6D", "#9D4EDD"]} >
                     marathon registration
-                  </span>
+                  </AuroraText>
                 </h1>
                 <p className="mt-3 text-sm leading-relaxed text-ink-soft max-w-xl sm:max-w-none">
                   You&apos;re almost there! Submit your runner details to unlock
@@ -90,7 +116,14 @@ export default function PayementStepper({ registration, userId, onClose }) {
           <div
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6 sm:p-8 md:p-10"
           >
-            <StepperForm identifier={identifier} setIdentifier={setIdentifier} step="4" registerData={registration} />
+            <StepperForm
+              identifier={identifier}
+              setIdentifier={setIdentifier}
+              step={paymentStep}
+              registerData={registration}
+              isOrganisationRoute={isOrganisation}
+              preserveSessionOnPaymentCompletion
+            />
           </div>
         </div>
       </div>

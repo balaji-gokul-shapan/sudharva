@@ -2,16 +2,33 @@ import { InformationCircle } from "@animateicons/react/huge";
 import { CATEGORIES, GENDERS, TEAM_SIZES } from "./datas/data";
 import { useAppSelector } from "@/store/hooks";
 
+const displayValue = (value) => {
+  if (value == null || value === "") return "-";
+  if (["string", "number", "boolean"].includes(typeof value)) {
+    return String(value);
+  }
+  if (Array.isArray(value)) {
+    return value.map(displayValue).filter(Boolean).join(", ");
+  }
+  if (typeof value === "object") {
+    return displayValue(
+      value.label ?? value.name ?? value.value ?? value.title ?? value.id,
+    );
+  }
+  return "-";
+};
+
 export const ReviewDetails = ({ form, onEdit }) => {
   const masterData = useAppSelector((state) => state.master.data);
   const registrationCategories = masterData?.registration_category ?? [];
   const tshirtSizes = masterData?.tshirt_size ?? [];
 
+  const runnerCategoryId = form.runner_category_id?.id ?? form.runner_category_id;
   const categoryById = registrationCategories.find(
-    (item) => String(item.id) === String(form.runner_category_id),
+    (item) => String(item.id) === String(runnerCategoryId),
   );
   const categoryByValue = CATEGORIES.find(
-    (item) => String(item.value) === String(form.runner_category_id),
+    (item) => String(item.value) === String(runnerCategoryId),
   );
   const category =
     categoryById ||
@@ -19,7 +36,7 @@ export const ReviewDetails = ({ form, onEdit }) => {
     CATEGORIES.find((item) => item.value === form.category);
 
   const tshirt = tshirtSizes.find(
-    (item) => String(item.id) === String(form.tshirt_size_id),
+    (item) => String(item.id) === String(form.tshirt_size_id?.id ?? form.tshirt_size_id),
   );
 
   const gender = GENDERS.find((item) => item.value === form.gender);
@@ -275,7 +292,7 @@ export const ReviewDetails = ({ form, onEdit }) => {
                         {label}
                       </dt>
                       <dd className="mt-1 wrap-break-word text-sm font-medium text-foreground">
-                        {value || "-"}
+                        {displayValue(value)}
                       </dd>
                     </div>
                   ))}
@@ -289,7 +306,7 @@ export const ReviewDetails = ({ form, onEdit }) => {
                       {label}
                     </dt>
                     <dd className="mt-1 wrap-break-word text-sm font-medium text-foreground">
-                      {value || "-"}
+                      {displayValue(value)}
                     </dd>
                   </div>
                 ))}

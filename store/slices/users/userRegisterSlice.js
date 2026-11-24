@@ -18,6 +18,7 @@ const options = {
     email: '',
     username: '',
     password: '',
+    web_url: '',
   }
 }
 
@@ -155,7 +156,7 @@ const hasRegisterFailureInPayload = (payload) => {
 
 export const registerUser = createAsyncThunk(
   "userRegister/registerUser",
-  async ({ username, email, password } = {}, { rejectWithValue }) => {
+  async ({ username, email, password, web_url } = {}, { rejectWithValue }) => {
     const normalizedUsername = String(username || email || "").trim();
     const normalizedEmail = String(email || username || "").trim();
 
@@ -168,6 +169,7 @@ export const registerUser = createAsyncThunk(
         username: normalizedUsername,
         email: normalizedEmail,
         password,
+        web_url,
       }, {
         headers: options.headers,
       });

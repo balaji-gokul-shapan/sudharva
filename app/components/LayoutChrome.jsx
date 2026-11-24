@@ -12,6 +12,8 @@ const CHROMELESS_PATHS = [
   "/users",
   "/users/",
   "/user-account",
+  "/expoticket",
+  
 ];
 
 export const dynamic = "force-dynamic";

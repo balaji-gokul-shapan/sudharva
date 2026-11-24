@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -11,12 +11,89 @@ import {
   AddSquareIcon,
 } from "@animateicons/react/huge";
 import { awarenessTopics } from "../datas/events/data";
+import CircularGallery from "@/components/animation/CircularGallery";
+import { subscribeThemeChanges } from "@/components/theme-toggle";
 
 gsap.registerPlugin(ScrollTrigger);
+
+function readGlobalGalleryTheme() {
+  const rootStyles = getComputedStyle(document.documentElement);
+  const bodyStyles = getComputedStyle(document.body);
+  const token = (name, fallback) => rootStyles.getPropertyValue(name).trim() || fallback;
+
+  return {
+    surface: token("--brand-surface", "#fffdf8"),
+    ink: token("--brand-ink", "#23302a"),
+    inkSoft: token("--brand-ink-soft", "#5b6660"),
+    fontFamily: bodyStyles.fontFamily,
+    topicColors: [
+      token("--brand-health", "#2a6f97"),
+      token("--brand-warning", "#b8722a"),
+      token("--brand-accent-deep", "#c81040"),
+      token("--brand-volunteer", "#2563eb"),
+      token("--brand-education", "#b8722a"),
+      token("--brand-environment", "#4b7b3e"),
+    ],
+  };
+}
+
+function createTopicArtwork(topic, index, theme) {
+  const escapeXml = (value) =>
+    String(value)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+
+  const topicColor = theme.topicColors[index % theme.topicColors.length];
+  const fontFamily = escapeXml(theme.fontFamily);
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720">
+      <defs>
+        <linearGradient id="surface" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="${theme.surface}"/>
+          <stop offset="1" stop-color="${topicColor}" stop-opacity="0.42"/>
+        </linearGradient>
+        <radialGradient id="glow">
+          <stop offset="0" stop-color="${topicColor}" stop-opacity="0.72"/>
+          <stop offset="1" stop-color="${topicColor}" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="960" height="720" rx="52" fill="url(#surface)"/>
+      <circle cx="770" cy="110" r="250" fill="url(#glow)"/>
+      <circle cx="790" cy="100" r="170" fill="none" stroke="${topicColor}" stroke-opacity="0.42" stroke-width="3"/>
+      <circle cx="790" cy="100" r="125" fill="none" stroke="${topicColor}" stroke-opacity="0.28" stroke-width="2" stroke-dasharray="12 18"/>
+      <text x="70" y="150" fill="${topicColor}" font-family="${fontFamily}" font-size="30" font-weight="700" letter-spacing="8">${escapeXml(topic.tag)}</text>
+      <text x="70" y="515" fill="${theme.ink}" font-family="${fontFamily}" font-size="54" font-weight="700">${escapeXml(topic.title)}</text>
+      <text x="70" y="620" fill="${theme.inkSoft}" font-family="${fontFamily}" font-size="25">FOCUS AREA / ${escapeXml(topic.number)}</text>
+      <text x="820" y="650" text-anchor="end" fill="${topicColor}" font-family="${fontFamily}" font-size="120" font-weight="700" opacity="0.32">${escapeXml(topic.number)}</text>
+    </svg>`;
+
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
 
 export default function EventMotto() {
   const sectionRef = useRef(null);
   const reduceMotion = useReducedMotion();
+  const [galleryTheme, setGalleryTheme] = useState(null);
+  const galleryItems = useMemo(
+    () =>
+      galleryTheme
+        ? awarenessTopics.map((topic, index) => ({
+            image: createTopicArtwork(topic, index, galleryTheme),
+            text: topic.title,
+            description: topic.description,
+          }))
+        : [],
+    [galleryTheme],
+  );
+
+  useEffect(() => {
+    const refreshTheme = () => setGalleryTheme(readGlobalGalleryTheme());
+    const unsubscribe = subscribeThemeChanges(refreshTheme);
+    refreshTheme();
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -216,8 +293,32 @@ export default function EventMotto() {
           </div>
         </div>
 
-        {/* Awareness topic grid */}
-        <div className="diabetes-topics mt-16 grid gap-4 sm:grid-cols-2 lg:mt-24 lg:grid-cols-3">
+        {/* Mobile circular gallery */}
+        <div className="diabetes-topics mt-12 h-96 sm:hidden">
+          {galleryTheme && (
+            <CircularGallery
+            items={galleryItems}
+            bend={1.8}
+            textColor={galleryTheme.ink}
+            borderRadius={0.08}
+            font={`bold 24px ${galleryTheme.fontFamily}`}
+            itemSize={0.92}
+            itemAspect={1.12}
+            gap={0.22}
+            wave={0.55}
+            fadeEdges={0.1}
+            shadow={0.18}
+            snap
+            autoScroll={reduceMotion ? 0 : 0.08}
+            intro={!reduceMotion}
+            className="rounded-3xl"
+            aria-label="Diabetes awareness topics"
+            />
+          )}
+        </div>
+
+        {/* Tablet and desktop topic grid */}
+        <div className="diabetes-topics mt-16 hidden gap-4 sm:grid sm:grid-cols-2 lg:mt-24 lg:grid-cols-3">
           {awarenessTopics.map((topic) => {
             const TopicIcon = topic.icon;
 

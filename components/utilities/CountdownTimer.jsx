@@ -155,7 +155,7 @@ export function CountdownTimer({
         aria-live="off"
         className={cn(
           'relative inline-flex items-stretch gap-1 font-bold tabular-nums px-1 py-0.5',
-          isHero ? 'text-3xl text-foreground sm:text-4xl' : 'text-sm text-ink',
+          isHero ? 'text-3xl text-primary-foreground sm:text-4xl' : 'text-sm text-ink',
         )}
       >
         {cells.map((cell, i) => (

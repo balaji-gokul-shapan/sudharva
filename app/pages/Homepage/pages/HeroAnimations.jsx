@@ -1,20 +1,17 @@
-
 "use client";
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Lottie } from "lottie-react";
 import gsap from "gsap";
-import { CustomEase } from "gsap/CustomEase";
 import { SplitText } from "gsap/SplitText";
 
 import {
-  ArrowRightDoubleIcon,
-  FilterAddIcon,
-  HandshakeIcon,
-  UserAdd01Icon,
-} from "@animateicons/react/huge";
+  ArrowRight as ArrowRightDoubleIcon,
+  FunnelSimple as FilterAddIcon,
+  Handshake as HandshakeIcon,
+  UserPlus as UserAdd01Icon,
+} from "@phosphor-icons/react";
 
 import { AuroraText } from "@/components/animation/AuroraText";
 import { RainbowButton } from "@/components/animation/rainbowButton";
@@ -29,14 +26,8 @@ import { heroRuningData, META } from "../../../datas/homepage/data";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { LineShadowText } from "@/components/animation/line-shadow-text";
-import preloaderAnimation from "../../../../public/image/cta/preloader.json";
 
-gsap.registerPlugin(CustomEase, SplitText);
-
-CustomEase.create(
-  "stutterEase",
-  "M0,0 C0,0 0.052,0.1 0.152,0.1 0.242,0.1 0.299,0.349 0.399,0.349 0.586,0.349 0.569,0.596 0.67,0.624 0.842,0.671 0.95,0.95 1,1"
-);
+gsap.registerPlugin(SplitText);
 
 /* ------------------------------------------------------- */
 /* SplitText animation helpers                              */
@@ -148,21 +139,9 @@ function animateTextInScope(scope, selector, textAnimations) {
 /* Replays on every full page reload                        */
 /* ------------------------------------------------------- */
 
-
-import dynamic from "next/dynamic";
-
-
-// ...keep your other imports (icons, Reveal, Stagger, etc.) EXCEPT:
-//   remove  `import { Lottie } from "lottie-react"`
-//   remove  `import preloaderAnimation from ".../preloader.json"`
-//   remove  CustomEase import + CustomEase.create(...)
-
-
-gsap.registerPlugin(SplitText);
-
 /* ---------- config ---------- */
-const DISTANCE_KM = 3;      // shown on the counter
-const RUN_SECONDS = 3;    // how long the "race" lasts without sprint taps
+const DISTANCE_KM = 3; // shown on the counter
+const RUN_SECONDS = 3; // how long the "race" lasts without sprint taps
 const MARKERS = Array.from({ length: DISTANCE_KM + 1 }, (_, i) => i);
 const CONFETTI = Array.from({ length: 28 }, (_, i) => i);
 const HERO_PRELOADER_STORAGE_KEY = "hero-preloader-seen-v1";
@@ -189,10 +168,21 @@ export function HeroPreloader() {
     } catch {
       hasSeenPreloader = false;
     }
+    const connection = navigator.connection;
+    const isConstrainedNetwork = Boolean(
+      connection?.saveData ||
+      /(^|-)2g$/.test(connection?.effectiveType || "") ||
+      (typeof connection?.downlink === "number" && connection.downlink <= 2),
+    );
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     const shouldSkipPreloader =
       hasPlayedThisPageLoad ||
       previousPreloaderState === "seen" ||
-      hasSeenPreloader;
+      hasSeenPreloader ||
+      isConstrainedNetwork ||
+      reduceMotion;
 
     // Ensure stale CSS/inline styles never keep the preloader hidden on mount.
     html.setAttribute(
@@ -207,9 +197,19 @@ export function HeroPreloader() {
     });
 
     const revealHeroImmediately = () => {
-      [".hero-main-title", ".hero-tagline", ".hero-subtitle", ".hero-body"].forEach((sel) => {
+      [
+        ".hero-main-title",
+        ".hero-tagline",
+        ".hero-subtitle",
+        ".hero-body",
+      ].forEach((sel) => {
         const node = document.querySelector(sel);
-        if (node) gsap.set(node, { visibility: "visible", opacity: 1, clearProps: "transform" });
+        if (node)
+          gsap.set(node, {
+            visibility: "visible",
+            opacity: 1,
+            clearProps: "transform",
+          });
       });
       const divider = document.querySelector(".hero-divider");
       if (divider) gsap.set(divider, { scaleY: 1, transformOrigin: "top" });
@@ -240,13 +240,13 @@ export function HeroPreloader() {
     const tapeR = q(".pl-tape-r");
     const confetti = shell.querySelectorAll(".pl-confetti i");
 
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const splitInstances = [];
     const textAnimations = createSplitTextAnimations(splitInstances);
-    const animateHeroText = (sel) => animateTextInScope(document, sel, textAnimations);
+    const animateHeroText = (sel) =>
+      animateTextInScope(document, sel, textAnimations);
 
-    const state = { p: 0 };   // race progress 0 → 1
-    const boost = { v: 1 };   // sprint multiplier
+    const state = { p: 0 }; // race progress 0 → 1
+    const boost = { v: 1 }; // sprint multiplier
     let finished = false;
     let cancelled = false;
     let lastStatus = "";
@@ -270,16 +270,28 @@ export function HeroPreloader() {
     gsap.set(shell, { display: "block", autoAlpha: 1 });
     gsap.set(panels, { yPercent: 0 });
     gsap.set(confetti, { autoAlpha: 0 });
-    if (heroImage) gsap.set(heroImage, { scale: 2.5, transformOrigin: "center center" });
+    if (heroImage)
+      gsap.set(heroImage, { scale: 2.5, transformOrigin: "center center" });
     document.documentElement.style.overflow = "hidden";
 
-    const introNodes = [".pl-eyebrow", ".pl-title", ".pl-sub", ".pl-track", ".pl-meta", ".pl-hint"]
+    const introNodes = [
+      ".pl-eyebrow",
+      ".pl-title",
+      ".pl-sub",
+      ".pl-track",
+      ".pl-meta",
+      ".pl-hint",
+    ]
       .map(q)
       .filter(Boolean);
     gsap.set(introNodes, { autoAlpha: 1, y: 0 });
 
     gsap.from(introNodes, {
-      y: 24, autoAlpha: 0, duration: 0.6, stagger: 0.08, ease: "power3.out",
+      y: 24,
+      autoAlpha: 0,
+      duration: 0.6,
+      stagger: 0.08,
+      ease: "power3.out",
     });
 
     /* ---------- the race ---------- */
@@ -306,10 +318,13 @@ export function HeroPreloader() {
       pctEl.textContent = `${Math.round(state.p * 100)}%`;
 
       const s =
-        state.p < 0.25 ? "Warming up"
-        : state.p < 0.6 ? "Finding rhythm"
-        : state.p < 0.9 ? "Pushing on"
-        : "Final stretch";
+        state.p < 0.25
+          ? "Warming up"
+          : state.p < 0.6
+            ? "Finding rhythm"
+            : state.p < 0.9
+              ? "Pushing on"
+              : "Final stretch";
       if (s !== lastStatus) {
         statusEl.textContent = s;
         lastStatus = s;
@@ -330,15 +345,25 @@ export function HeroPreloader() {
       if (finished) return;
       shell.classList.add("is-sprinting");
       sprintCall?.kill();
-      sprintCall = gsap.delayedCall(0.8, () => shell.classList.remove("is-sprinting"));
+      sprintCall = gsap.delayedCall(0.8, () =>
+        shell.classList.remove("is-sprinting"),
+      );
 
       gsap.killTweensOf(boost);
       gsap
         .timeline()
         .to(boost, { v: 2.8, duration: 0.12, onUpdate: applySpeed })
-        .to(boost, { v: 1, duration: 1.1, ease: "power2.out", onUpdate: applySpeed }, "+=0.25");
+        .to(
+          boost,
+          { v: 1, duration: 1.1, ease: "power2.out", onUpdate: applySpeed },
+          "+=0.25",
+        );
 
-      gsap.fromTo(kmEl, { scale: 1.18 }, { scale: 1, duration: 0.3, ease: "back.out(3)", overwrite: true });
+      gsap.fromTo(
+        kmEl,
+        { scale: 1.18 },
+        { scale: 1, duration: 0.3, ease: "back.out(3)", overwrite: true },
+      );
     }
     const onKey = (e) => {
       if (e.code === "Space" || e.code === "Enter") {
@@ -368,23 +393,65 @@ export function HeroPreloader() {
 
       fin
         .to(hint, { autoAlpha: 0, duration: 0.2 }, 0)
-        .to(tapeL, { rotate: -35, x: -50, y: 50, autoAlpha: 0, duration: 0.7, ease: "power2.out" }, 0)
-        .to(tapeR, { rotate: 35, x: 50, y: 50, autoAlpha: 0, duration: 0.7, ease: "power2.out" }, 0)
-        .to(runner, { y: -14, duration: 0.18, yoyo: true, repeat: 1, ease: "power2.out" }, 0)
+        .to(
+          tapeL,
+          {
+            rotate: -35,
+            x: -50,
+            y: 50,
+            autoAlpha: 0,
+            duration: 0.7,
+            ease: "power2.out",
+          },
+          0,
+        )
+        .to(
+          tapeR,
+          {
+            rotate: 35,
+            x: 50,
+            y: 50,
+            autoAlpha: 0,
+            duration: 0.7,
+            ease: "power2.out",
+          },
+          0,
+        )
+        .to(
+          runner,
+          { y: -14, duration: 0.18, yoyo: true, repeat: 1, ease: "power2.out" },
+          0,
+        )
         .set(confetti, { autoAlpha: 1 }, 0)
-        .to(confetti, {
-          x: () => gsap.utils.random(-280, 280),
-          y: () => gsap.utils.random(-280, -60),
-          rotation: () => gsap.utils.random(-540, 540),
-          duration: 0.9,
-          ease: "power3.out",
-        }, 0)
-        .to(confetti, { y: "+=170", autoAlpha: 0, duration: 0.7, ease: "power1.in" }, ">-0.3")
+        .to(
+          confetti,
+          {
+            x: () => gsap.utils.random(-280, 280),
+            y: () => gsap.utils.random(-280, -60),
+            rotation: () => gsap.utils.random(-540, 540),
+            duration: 0.9,
+            ease: "power3.out",
+          },
+          0,
+        )
+        .to(
+          confetti,
+          { y: "+=170", autoAlpha: 0, duration: 0.7, ease: "power1.in" },
+          ">-0.3",
+        )
 
         // gates open
         .to(content, { autoAlpha: 0, duration: 0.18, ease: "power2.out" }, 1.28)
-        .to(panels[0], { yPercent: -100, duration: 1.1, ease: "power4.inOut" }, 1.4)
-        .to(panels[1], { yPercent: 100, duration: 1.1, ease: "power4.inOut" }, 1.4)
+        .to(
+          panels[0],
+          { yPercent: -100, duration: 1.1, ease: "power4.inOut" },
+          1.4,
+        )
+        .to(
+          panels[1],
+          { yPercent: 100, duration: 1.1, ease: "power4.inOut" },
+          1.4,
+        )
         // As soon as panels finish opening, remove preloader shell completely.
         .call(finalizePreloader, null, 2.52);
 
@@ -402,8 +469,12 @@ export function HeroPreloader() {
       const divider = document.querySelector(".hero-divider");
       fin.call(() => animateHeroText(".hero-tagline"), null, 1.95);
       if (divider) {
-        fin.fromTo(divider, { scaleY: 0, transformOrigin: "top" },
-          { scaleY: 1, duration: 0.5, ease: "back.inOut" }, 2.1);
+        fin.fromTo(
+          divider,
+          { scaleY: 0, transformOrigin: "top" },
+          { scaleY: 1, duration: 0.5, ease: "back.inOut" },
+          2.1,
+        );
       }
       fin
         .call(() => animateHeroText(".hero-main-title"), null, 2.3)
@@ -418,14 +489,20 @@ export function HeroPreloader() {
       run.play();
 
       // Failsafe: ensure preloader always closes even if timeline callbacks are interrupted.
-      forceExitTimer = window.setTimeout(() => {
-        if (cancelled) return;
-        if (!finished) {
-          finish();
-        } else {
-          finalizePreloader();
-        }
-      }, Math.max(7000, Math.round((reduceMotion ? 0.8 : RUN_SECONDS) * 1000) + 3200));
+      forceExitTimer = window.setTimeout(
+        () => {
+          if (cancelled) return;
+          if (!finished) {
+            finish();
+          } else {
+            finalizePreloader();
+          }
+        },
+        Math.max(
+          7000,
+          Math.round((reduceMotion ? 0.8 : RUN_SECONDS) * 1000) + 3200,
+        ),
+      );
     };
     if (document.fonts?.ready) document.fonts.ready.then(start);
     else start();
@@ -476,7 +553,11 @@ export function HeroPreloader() {
           </div>
 
           <div className="pl-runner">
-            <span className="pl-dust"><i /><i /><i /></span>
+            <span className="pl-dust">
+              <i />
+              <i />
+              <i />
+            </span>
             <Image
               src="/video/preloader.gif"
               alt="Runner animation"
@@ -490,7 +571,9 @@ export function HeroPreloader() {
           </div>
 
           <div className="pl-confetti">
-            {CONFETTI.map((i) => <i key={i} />)}
+            {CONFETTI.map((i) => (
+              <i key={i} />
+            ))}
           </div>
 
           <ul className="pl-markers">
@@ -529,32 +612,28 @@ export function HeroBadge() {
       data-fade-in="down"
       className="flex flex-col items-center gap-3 sm:items-start"
     >
-     <div className="flex flex-col items-center gap-3 sm:items-start">
-       <Float distance={7} duration={3.5}>
-        <Image
-          src="/image/cta/appa-logo.svg"
-          alt="Appa Charitable Trust"
-          width={267}
-          height={108}
-          priority
-          className="mx-auto block h-auto w-44 sm:mx-0 sm:w-52"
-        />
-      </Float>
-      <Float distance={5} duration={3.5}>
-        <p className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-white/85 backdrop-blur-sm sm:text-xs">
-          <span
-            className="size-1.5 animate-pulse rounded-full bg-emerald-300"
-            aria-hidden="true"
+      <div className="flex flex-col items-center gap-3 sm:items-start">
+        <Float distance={7} duration={3.5}>
+          <Image
+            src="/image/cta/appa-logo.svg"
+            alt="Appa Charitable Trust"
+            width={267}
+            height={108}
+            priority
+            className="mx-auto block h-auto w-44 sm:mx-0 sm:w-52"
           />
-
-          A charitable initiative by&nbsp;
-
-          <span className="text-white">
-            Appa Charitable Trust
-          </span>
-        </p>
-      </Float>
-     </div>
+        </Float>
+        <Float distance={5} duration={3.5}>
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-white/85 backdrop-blur-sm sm:text-xs">
+            <span
+              className="size-1.5 animate-pulse rounded-full bg-emerald-300"
+              aria-hidden="true"
+            />
+            A charitable initiative by&nbsp;
+            <span className="text-white">Appa Charitable Trust</span>
+          </p>
+        </Float>
+      </div>
     </Reveal>
   );
 }
@@ -567,11 +646,7 @@ export function HeroBadge() {
 export function HeroHeading() {
   return (
     <div>
-      <Stagger
-        delay={0.05}
-        gap={0.12}
-        className="mt-5"
-      >
+      <Stagger delay={0.05} gap={0.12} className="mt-5">
         <StaggerItem preset="blur">
           <div className="relative flex h-auto flex-wrap items-center justify-center sm:justify-start">
             <Image
@@ -582,7 +657,6 @@ export function HeroHeading() {
               priority
               className="mx-auto block h-auto w-auto sm:mx-0"
               style={{ width: "auto", height: "auto" }}
-             
             />
 
             <LineShadowText
@@ -620,8 +694,8 @@ export function HeroHeading() {
             data-text-anim="bodyAnimation"
             className="hero-body invisible mx-auto mt-5 block max-w-xl text-sm leading-7 tracking-normal text-white/85 sm:mx-0 sm:text-base lg:text-lg"
           >
-            Join us in raising awareness for diabetes prevention
-            and building a healthier community - one stride at a time.
+            Join us in raising awareness for diabetes prevention and building a
+            healthier community - one stride at a time.
           </span>
         </StaggerItem>
       </Stagger>
@@ -633,8 +707,6 @@ export function HeroHeading() {
 /* HeroEventMeta                                            */
 /* ------------------------------------------------------- */
 
-
-
 export function HeroEventMeta() {
   return (
     <Stagger
@@ -644,19 +716,14 @@ export function HeroEventMeta() {
       className="mx-auto mt-7 grid max-w-3xl grid-cols-1 gap-4 text-lg text-white sm:mx-0 sm:grid-cols-3 sm:gap-5"
     >
       {META.map((item) => {
-        const Icon = item.icon
+        const Icon = item.icon;
         return (
-          <StaggerItem
-            key={item.label}
-            preset="fade-up"
-          >
+          <StaggerItem key={item.label} preset="fade-up">
             <span className="flex items-center justify-center gap-2 sm:justify-start">
               {/* <span aria-hidden="true">
                 {item.icon}
               </span> */}
-              <Icon
-                className="relative z-10 shrink-0 size-8 sm:size-10 lg:size-12"
-              />
+              <Icon className="relative z-10 shrink-0 size-8 sm:size-10 lg:size-12" />
 
               <span className="text-sm sm:text-base">
                 {item.label}
@@ -673,7 +740,7 @@ export function HeroEventMeta() {
               </span>
             </span>
           </StaggerItem>
-        )
+        );
       })}
     </Stagger>
   );
@@ -685,45 +752,33 @@ export function HeroEventMeta() {
 
 export function HeroCtas() {
   return (
-    <Reveal
-      preset="zoom-in"
-      delay={0.5}
-      duration={0.6}
-      data-fade-in="left"
-    >
-      <span className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:justify-start">
+    <Reveal preset="zoom-in" delay={0.5} duration={0.6} data-fade-in="left">
+      <span className="mt-8 flex flex-col w-auto items-center justify-center gap-4 sm:flex-row sm:items-center sm:justify-start sm:gap-6">
         <RainbowButton
           asChild
           size="lg"
-          className="w-full px-7 py-3.5 text-sm font-bold uppercase tracking-wider sm:w-auto"
+          className="w-full px-6 py-3 text-sm font-bold uppercase tracking-wider sm:w-auto sm:px-7 sm:text-base"
         >
           <Link
             href="/register"
-            className="inline-flex w-full items-center justify-center sm:w-auto"
+            className="inline-flex w-full items-center justify-center gap-2 sm:w-auto"
           >
-            <UserAdd01Icon
-              size={24}
-              duration={1}
-              color="currentColor"
-              className="mr-2"
-            />
-
+            <UserAdd01Icon size={20} duration={1} color="currentColor" />
             Register Now
           </Link>
         </RainbowButton>
 
         <Button
           nativeButton={false}
-          className="h-auto w-full items-center justify-center gap-2.5 rounded-lg border-white/50 bg-white/10 px-5 py-3.5 text-sm font-bold uppercase tracking-wider text-white backdrop-blur-sm transition-colors hover:bg-white/20 sm:w-auto"
+          className="h-auto w-full items-center justify-center gap-2.5 rounded-lg border-white/50 bg-white/10 px-5 py-3.5 text-sm font-bold uppercase tracking-wider text-white backdrop-blur-sm transition-colors hover:bg-white/20 sm:w-auto sm:px-6 sm:text-base"
           render={<Link href="/event" />}
         >
           <HandshakeIcon
-            size={24}
+            size={20}
             duration={1}
             color="currentColor"
             className="mr-2 shrink-0"
           />
-
           Be a Part of the Marathon
         </Button>
       </span>
@@ -740,38 +795,34 @@ export function HeroStats() {
     <Stagger
       gap={0.1}
       amount={0.2}
-      className="container-page grid grid-cols-2 gap-4 py-10 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4"
+      className="container-page grid grid-cols-2 gap-4 my-12 sm:my-12 lg:my-24 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4"
     >
-      {heroRuningData.map(
-        ({ id, icon: Icon, count, label, color }) => (
-          <StaggerItem
-            key={id}
-            preset="fade-up"
-            className="flex flex-row items-center gap-1 text-center sm:text-left"
-          >
-            <Icon
-              size={30}
-              weight="duotone"
-              className={cn(
-                color,
-                "mr-2 transition-transform duration-300 group-hover:scale-110"
-              )}
-              aria-hidden="true"
+      {heroRuningData.map(({ id, icon: Icon, count, label, color }) => (
+        <StaggerItem
+          key={id}
+          preset="fade-up"
+          className="flex flex-row items-center gap-1 text-center sm:text-left"
+        >
+          <Icon
+            size={30}
+            weight="duotone"
+            className={cn(
+              color,
+              "mr-2 transition-transform duration-300 group-hover:scale-110",
+            )}
+            aria-hidden="true"
+          />
+
+          <span className="flex flex-col gap-2">
+            <NumberTicker
+              value={count}
+              className="text-lg sm:text-2xl font-bold text-white"
             />
 
-            <span className="flex flex-col gap-2">
-              <NumberTicker
-                value={count}
-                className="text-2xl font-bold text-white"
-              />
-
-              <span className="text-sm text-white/85">
-                {label}
-              </span>
-            </span>
-          </StaggerItem>
-        )
-      )}
+            <span className="text-sm text-white/85">{label}</span>
+          </span>
+        </StaggerItem>
+      ))}
     </Stagger>
   );
 }

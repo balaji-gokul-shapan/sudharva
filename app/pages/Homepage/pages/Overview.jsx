@@ -12,7 +12,7 @@ import { DotPattern } from "@/components/animation/dotPattern";
 import { AuroraText } from "@/components/animation/AuroraText";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ArrowRight02Icon } from "@animateicons/react/huge";
+import { ArrowRight as ArrowRight02Icon } from "@phosphor-icons/react";
 
 import { overviewData } from "../../../datas/homepage/data";
 import { ShimmerButton } from "@/components/animation/shimmerButton";

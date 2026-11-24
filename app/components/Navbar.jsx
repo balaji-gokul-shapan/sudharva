@@ -60,6 +60,7 @@ const NAV_LINKS = [
     subnavType: "overview",
   },
   { label: "Sudharva 2027", href: "/event", decoration: "decoration-accent" },
+  // { label: "Marathon Expo", href: "/expo", decoration: "decoration-primary" },
   {
     label: "Event Categories",
     href: "#event-categories",

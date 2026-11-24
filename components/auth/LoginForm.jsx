@@ -43,6 +43,8 @@ import { getRequestOtp } from "@/store/slices/forgotPassword/getOtpSlice";
 import { verifyOtp } from "@/store/slices/forgotPassword/verifyOtpSlice";
 import { resetPassword } from "@/store/slices/forgotPassword/resetPasswordSlice";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
+import CodeSlots from "../animation/CodeSlots";
+import { AuroraText } from "../animation/AuroraText";
 
 const panelVariants = {
   enter: (dir) => ({
@@ -117,7 +119,8 @@ export default function LoginForm({ setIsAuthenticated }) {
     useState(false);
   const [resendCountdown, setResendCountdown] = useState(0);
   const [isNewPasswordVisible, setIsNewPasswordVisible] = useState(false);
-  const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] = useState(false);
+  const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] =
+    useState(false);
 
   const handleNewPasswordChange = (event) => {
     setForgotData((prev) => ({ ...prev, newPassword: event.target.value }));
@@ -430,6 +433,56 @@ export default function LoginForm({ setIsAuthenticated }) {
     }
   };
 
+  const handleOtpComplete = async (code) => {
+    const otp = String(code ?? "")
+      .replace(/\D/g, "")
+      .slice(0, 6);
+    const identifier = String(forgotData?.identifier || "").trim();
+
+    if (isVerifyingOtp || !/^\d{6}$/.test(otp) || !identifier) return;
+
+    try {
+      setIsVerifyingOtp(true);
+      setError("");
+      setNotice("");
+      const result = await dispatch(
+        verifyOtp({ otp, userCredentials: identifier }),
+      ).unwrap();
+      const verificationFailed =
+        result?.success === false ||
+        result?.status === false ||
+        result?.verified === false;
+
+      if (verificationFailed) {
+        setError(result?.message || "OTP verification failed.");
+        return;
+      }
+
+      setForgotData((previous) => ({
+        ...previous,
+        otp,
+        resetToken:
+          result?.reset_token ||
+          result?.resetToken ||
+          result?.token ||
+          result?.data?.reset_token ||
+          result?.data?.resetToken ||
+          "",
+      }));
+      setNotice("OTP verified successfully. Set your new password.");
+      setPasswordResetCompleted(false);
+      setDirection(1);
+      setStep("reset-password");
+    } catch (verificationError) {
+      setError(
+        toReadableErrorMessage(verificationError, "OTP verification failed."),
+      );
+      setNotice("");
+    } finally {
+      setIsVerifyingOtp(false);
+    }
+  };
+
   const handleOtpSubmit = async (event) => {
     event.preventDefault();
 
@@ -482,11 +535,22 @@ export default function LoginForm({ setIsAuthenticated }) {
       moveToOtpStep: false,
     });
   };
-  const handleOtpChange = (event) => {
-    setForgotData({
-      ...forgotData,
-      otp: event.target.value.replace(/\D/g, "").slice(0, 6),
-    });
+  const handleOtpChange = (valueOrEvent) => {
+    const nextValue =
+      typeof valueOrEvent === "string"
+        ? valueOrEvent
+        : valueOrEvent?.target?.value || "";
+    const sanitizedOtp = nextValue.replace(/\D/g, "").slice(0, 6);
+    const currentOtp = String(forgotData?.otp || "");
+
+    if (sanitizedOtp === currentOtp) {
+      return;
+    }
+
+    setForgotData((prev) => ({
+      ...prev,
+      otp: sanitizedOtp,
+    }));
     setError("");
     setNotice("");
     setIsAuthenticated(false);
@@ -494,8 +558,16 @@ export default function LoginForm({ setIsAuthenticated }) {
   const handleverifyOtp = async (e) => {
     e.preventDefault();
     if (isVerifyingOtp) return;
+
+    const otpValue = String(forgotData?.otp || "").trim();
+    if (!/^\d{6}$/.test(otpValue)) {
+      setError("Enter a valid 6-digit verification code.");
+      setNotice("");
+      return;
+    }
+
     const payload = {
-      otp: forgotData.otp,
+      otp: otpValue,
       userCredentials: forgotData.identifier,
     };
 
@@ -661,9 +733,12 @@ export default function LoginForm({ setIsAuthenticated }) {
               Every stride has a purpose
             </p>
 
-            <h1 className="login-reveal mt-3 font-serif text-3xl font-bold leading-tight text-volunteer-tint sm:text-4xl">
+            <AuroraText
+              colors={["#E0F7FA ", "#80DEEA  ", "#64B5F6  ", "#A5B4FC  "]}
+              className="login-reveal mt-3 font-serif text-3xl font-bold leading-tight text-volunteer-tint sm:text-4xl"
+            >
               Welcome back, changemaker.
-            </h1>
+            </AuroraText>
 
             <p className="login-reveal mt-4 max-w-sm text-sm leading-relaxed text-foreground sm:text-base">
               Every step moves us closer to a healthier tomorrow. Pick up where
@@ -758,16 +833,16 @@ export default function LoginForm({ setIsAuthenticated }) {
               >
                 <div className="login-form-intro mb-4">
                   <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-accent">
-                    GOOD TO HAVE YOU BACK
+                    ACCOUNT RECOVERY
                   </p>
 
                   <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-4xl">
-                    Let&rsquo;s get moving.!
+                    Reset your password.
                   </h2>
 
                   <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-                    Sign in to access your account and keep your marathon
-                    journey moving.
+                    No worries! Enter your registered email, phone number, or
+                    username to securely reset your password.
                   </p>
                 </div>
 
@@ -807,8 +882,8 @@ export default function LoginForm({ setIsAuthenticated }) {
                           className="mb-2 block text-sm font-semibold text-foreground"
                         >
                           {isEmail
-                            ? "Email or Username"
-                            : "Phone number or Username"}
+                            ? "Registered email or username"
+                            : "Registered phone number or username"}
                         </Label>
                         <SecurityLockIcon
                           size={19}
@@ -834,8 +909,8 @@ export default function LoginForm({ setIsAuthenticated }) {
                           }}
                           placeholder={
                             isEmail
-                              ? "Enter your email or Username"
-                              : "Enter your phone number or Username"
+                              ? "Enter your registered email or username"
+                              : "Enter your registered phone number or username"
                           }
                           aria-invalid={Boolean(error)}
                           className={cn(
@@ -857,7 +932,7 @@ export default function LoginForm({ setIsAuthenticated }) {
                           )}
                         >
                           {error ||
-                            "We'll send a verification code to your email or phone."}
+                            "We'll send a verification code to your registered contact."}
                         </p>
                       </div>
                       {notice && (
@@ -882,15 +957,19 @@ export default function LoginForm({ setIsAuthenticated }) {
                         form="forgot-password-form"
                         variant="accent"
                         size="lg"
-                        onClick={passwordResetCompleted ? goBackToLogin : undefined}
-                        disabled={passwordResetCompleted ? false : requestingOtp}
+                        onClick={
+                          passwordResetCompleted ? goBackToLogin : undefined
+                        }
+                        disabled={
+                          passwordResetCompleted ? false : requestingOtp
+                        }
                         className="mt-4 min-h-12 w-full rounded-xl"
                       >
                         {passwordResetCompleted
                           ? "Go to Login"
                           : requestingOtp
                             ? "Processing..."
-                            : "Proceed"}
+                            : "Send Verification Code"}
                         <ArrowRight02 size={18} weight="bold" />
                       </RainbowButton>
                     </motion.form>
@@ -917,11 +996,11 @@ export default function LoginForm({ setIsAuthenticated }) {
                             className="mt-0.5 shrink-0 text-accent"
                           />
                           <p className="text-sm leading-relaxed text-ink-soft">
-                            Your verification code is for{" "}
+                            We&rsquo;ve sent a verification code to{" "}
                             <span className="break-all font-semibold text-foreground">
                               {getOtpRecipientLabel(forgotData?.identifier)}
                             </span>
-                            .
+                            . Please enter it below to verify your identity.
                           </p>
                         </div>
                       </div>
@@ -933,26 +1012,28 @@ export default function LoginForm({ setIsAuthenticated }) {
                         6-digit verification code
                       </label>
 
-                      <input
-                        id="register-otp"
-                        name="otp"
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        pattern="[0-9]{6}"
-                        maxLength={6}
-                        autoFocus
-                        required
+                      <CodeSlots
+                        length={6}
                         value={forgotData?.otp}
+                        status="idle"
                         onChange={handleOtpChange}
-                        placeholder="••••••"
-                        aria-invalid={Boolean(error)}
-                        aria-describedby={error ? "otp-error" : "otp-hint"}
-                        className={cn(
-                          "min-h-14 w-full rounded-xl border border-border bg-background px-4 text-center font-mono text-2xl font-bold tracking-[0.6em] text-foreground outline-none transition placeholder:text-ink-soft/40 focus:border-accent focus:ring-accent/10 sm:text-3xl",
-                          error &&
-                            "border-destructive focus:border-destructive",
-                        )}
+                        accentColor="var(--codeslots-accent)"
+                        inkColor="var(--codeslots-ink)"
+                        slotColor="var(--codeslots-slot)"
+                        digitColor="var(--codeslots-digit)"
+                        dangerColor="var(--codeslots-danger)"
+                        onComplete={handleOtpComplete}
+                        slotSize={64}
+                        gap={8}
+                        radius={12}
+                        bounce={0.2}
+                        settle={0.3}
+                        rise={8}
+                        cascade={20}
+                        mask={false}
+                        caret
+                        outcome="accept"
+                        disabled={isVerifyingOtp}
                       />
 
                       <p
@@ -965,7 +1046,8 @@ export default function LoginForm({ setIsAuthenticated }) {
                             : "text-ink-soft",
                         )}
                       >
-                        {error || "Keep your verification code private."}
+                        {error ||
+                          "Enter the 6-digit code sent to your registered email or phone."}
                       </p>
 
                       <div className="mt-2 flex items-center justify-between text-xs">
@@ -1010,7 +1092,7 @@ export default function LoginForm({ setIsAuthenticated }) {
                         className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-ink-soft transition hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-accent"
                       >
                         <ArrowLeft02 size={17} />
-                        Use a different {isEmail ? "email" : "phone number"}
+                        Change registered contact
                       </button>
                     </motion.form>
                   ) : (
@@ -1124,7 +1206,7 @@ export default function LoginForm({ setIsAuthenticated }) {
                           htmlFor="register-password"
                           className="text-sm font-semibold text-foreground"
                         >
-                          Password
+                          New password
                         </Label>
                         <Tooltip>
                           <TooltipTrigger>
@@ -1158,7 +1240,7 @@ export default function LoginForm({ setIsAuthenticated }) {
                           required
                           value={forgotData.newPassword}
                           onChange={handleNewPasswordChange}
-                          placeholder="Minimum 8 characters"
+                          placeholder="Create a strong password"
                           aria-invalid={Boolean(error)}
                           className={cn(
                             "min-h-12 w-full rounded-xl border border-border bg-background px-4 py-3 pr-4 text-sm text-foreground outline-none transition placeholder:text-ink-soft/60 focus:border-accent focus:ring-accent/10",
@@ -1216,7 +1298,7 @@ export default function LoginForm({ setIsAuthenticated }) {
                         htmlFor="register-confirm-password"
                         className="mb-2 mt-4 block text-sm font-semibold text-foreground"
                       >
-                        Confirm password
+                        Confirm new password
                       </Label>
                       <div className="relative">
                         <Input
@@ -1227,7 +1309,7 @@ export default function LoginForm({ setIsAuthenticated }) {
                           required
                           value={forgotData.confirmPassword}
                           onChange={handleConfirmPasswordChange}
-                          placeholder="Re-enter your password"
+                          placeholder="Enter your new password again"
                           aria-invalid={Boolean(error)}
                           aria-describedby={
                             error ? "reset-error" : "reset-hint"
@@ -1236,8 +1318,7 @@ export default function LoginForm({ setIsAuthenticated }) {
                             "min-h-12 w-full rounded-xl border border-border bg-background px-4 py-3 pr-4 text-sm text-foreground outline-none transition placeholder:text-ink-soft/60 focus:border-accent focus:ring-accent/10",
                             error &&
                               "border-destructive focus:border-destructive",
-                            forgotData.confirmPassword.length > 0 &&
-                              "pr-10",
+                            forgotData.confirmPassword.length > 0 && "pr-10",
                           )}
                         />
                         {forgotData.confirmPassword.length > 0 && (
@@ -1296,7 +1377,7 @@ export default function LoginForm({ setIsAuthenticated }) {
                         )}
                       >
                         {error ||
-                          "Use a strong password to protect your account."}
+                          "Your new password must meet all security requirements."}
                       </p>
 
                       <RainbowButton
@@ -1307,8 +1388,8 @@ export default function LoginForm({ setIsAuthenticated }) {
                         className="mt-4 min-h-12 w-full rounded-xl"
                       >
                         {isResettingPassword
-                          ? "Resetting Password..."
-                          : "Reset Password"}
+                          ? "Updating Password..."
+                          : "Update Password"}
                         <ArrowRight size={18} weight="bold" />
                       </RainbowButton>
 
@@ -1318,7 +1399,7 @@ export default function LoginForm({ setIsAuthenticated }) {
                         className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-ink-soft transition hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-accent"
                       >
                         <ArrowLeft02 size={17} />
-                        Back to OTP verification
+                        Back to verification
                       </button>
                     </motion.form>
                   )}

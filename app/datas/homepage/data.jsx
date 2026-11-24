@@ -20,6 +20,7 @@ import {
   Award01Icon,
   Calendar01Icon,
   GoogleMapsIcon,
+  PassportIcon,
 } from "@animateicons/react/huge";
 import { eventCategoryRecords } from "../eventCategories";
 
@@ -185,26 +186,36 @@ export const imageLogos = [
     src: "/image/cta/fiveplus.webp",
     alt: "Company 1",
     href: "https://www.fiveplushospitals.com/",
+    width: 576,
+    height: 192,
   },
   {
     src: "/image/cta/dolor.webp",
     alt: "Company 2",
     href: "https://www.fiveplushospitals.com/",
+    width: 576,
+    height: 192,
   },
   {
     src: "/image/cta/appa.webp",
     alt: "Company 2",
     href: "https://www.fiveplushospitals.com/",
+    width: 576,
+    height: 192,
   },
   {
     src: "/image/cta/ssdental.webp",
     alt: "Company 2",
     href: "https://www.fiveplushospitals.com/",
+    width: 576,
+    height: 192,
   },
   {
     src: "/image/cta/sspharma.webp",
     alt: "Company 2",
     href: "https://www.fiveplushospitals.com/",
+    width: 576,
+    height: 192,
   },
   {
     src: "/image/cta/appa-logo.svg",
@@ -325,7 +336,7 @@ export const OVERVIEW_SUBNAV = [
     label: "Prizes & Awards",
     description:
       "Celebrate every milestone with exciting prizes, exclusive rewards, and unforgettable achievements.",
-    icon: ActivityIcon,
+    icon: GiftIcon,
   },
   {
     id: "terms-conditions",
@@ -370,7 +381,7 @@ export const eventPrizesData = [
     number: "02",
     title: "E-Certificate",
     description: "A digital certificate of participation and finish.",
-    icon: Award01Icon,
+    icon: PassportIcon,
     iconBg: "bg-accent/10 border border-accent/40",
     textColor: "text-accent",
   },

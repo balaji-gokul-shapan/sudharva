@@ -2,9 +2,18 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { AuroraText } from "@/components/animation/AuroraText";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselIndicators,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/Carousel";
 
 const useIsoLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -26,8 +35,42 @@ function toSectionId(title) {
     .replace(/\s+/g, "-");
 }
 
+function TermsCard({ section, index, id }) {
+  return (
+    <article
+      id={id}
+      data-terms-card
+      className="group relative h-full overflow-hidden rounded-3xl border border-border/80 bg-card/92 p-5 shadow-sm transition-transform duration-300 hover:-translate-y-1 sm:p-7"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-linear-to-r from-primary via-accent to-health opacity-85"
+      />
+
+      <div className="mb-4 inline-flex items-center gap-3">
+        <span className="inline-flex aspect-square h-8 w-8 items-center justify-center rounded-full border border-border bg-surface text-xs font-bold text-primary">
+          {index + 1}
+        </span>
+        <h2 className="text-lg font-semibold text-ink sm:text-xl">
+          {section.title}
+        </h2>
+      </div>
+
+      <ul className="space-y-2.5 text-sm leading-relaxed text-ink-soft sm:text-base">
+        {section.points.map((point) => (
+          <li key={point} className="flex items-start gap-2.5">
+            <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+            <span>{point}</span>
+          </li>
+        ))}
+      </ul>
+    </article>
+  );
+}
+
 export default function TermsExperience({ termsSections }) {
   const rootRef = useRef(null);
+  const shouldReduceMotion = useReducedMotion();
 
   useIsoLayoutEffect(() => {
     ensureGsapPlugins();
@@ -126,7 +169,7 @@ export default function TermsExperience({ termsSections }) {
 
         ScrollTrigger.create({
           trigger: gridEl,
-          start: "top top+=96",
+          start: "top top+=124",
           end: "bottom bottom-=24",
           pin: asideEl,
           pinSpacing: false,
@@ -151,6 +194,31 @@ export default function TermsExperience({ termsSections }) {
         repeat: -1,
         yoyo: true,
       });
+
+      gsap.to("[data-terms-track]", {
+        xPercent: 8,
+        yPercent: -4,
+        duration: 8,
+        stagger: 0.8,
+        ease: "sine.inOut",
+        repeat: -1,
+        yoyo: true,
+      });
+
+      gsap.to("[data-terms-course-ring]", {
+        rotation: 360,
+        duration: 32,
+        ease: "none",
+        repeat: -1,
+        transformOrigin: "center center",
+      });
+
+      gsap.to("[data-terms-page-path]", {
+        strokeDashoffset: -320,
+        duration: 12,
+        ease: "none",
+        repeat: -1,
+      });
     }, root);
 
     return () => {
@@ -164,8 +232,14 @@ export default function TermsExperience({ termsSections }) {
   }, []);
 
   return (
-    <main ref={rootRef} className="relative min-h-screen overflow-x-hidden bg-background text-foreground">
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+    <main ref={rootRef} className="relative isolate min-h-screen overflow-x-hidden bg-background text-foreground">
+      <motion.div
+        aria-hidden="true"
+        initial={shouldReduceMotion ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 1.1, ease: "easeOut" }}
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+      >
         <div
           data-terms-orb="left"
           className="absolute -left-32 top-20 h-80 w-80 rounded-full blur-3xl"
@@ -191,10 +265,57 @@ export default function TermsExperience({ termsSections }) {
             maskImage: "radial-gradient(circle at center, black, transparent 85%)",
           }}
         />
-      </div>
+      </motion.div>
 
-      <section className="relative border-b border-border/80 bg-surface/85 backdrop-blur-sm">
-        <div className="container-page grid gap-10 py-14 sm:py-18 lg:grid-cols-[1.2fr_.8fr] lg:items-end">
+      <section className="relative isolate overflow-hidden border-b border-border/80 bg-surface/85 backdrop-blur-sm">
+        <motion.div
+          aria-hidden="true"
+          initial={shouldReduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.9, ease: "easeOut" }}
+          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+        >
+          <div className="absolute inset-0 bg-[linear-gradient(115deg,color-mix(in_srgb,var(--primary)_12%,transparent),transparent_42%,color-mix(in_srgb,var(--accent)_10%,transparent))]" />
+          <motion.div
+            className="absolute inset-0 opacity-35"
+            animate={shouldReduceMotion ? undefined : { x: [0, 48, 0] }}
+            transition={{ duration: 14, repeat: Infinity, ease: "linear" }}
+            style={{
+              backgroundImage:
+                "linear-gradient(color-mix(in srgb, var(--primary) 18%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--primary) 18%, transparent) 1px, transparent 1px)",
+              backgroundSize: "44px 44px",
+              maskImage:
+                "linear-gradient(to right, transparent, black 25%, black 75%, transparent)",
+            }}
+          />
+          <div className="absolute -top-36 right-[-8%] h-136 w-136 rounded-full border border-primary/20">
+            <div
+              data-terms-course-ring
+              className="absolute inset-8 rounded-full border border-dashed border-accent/35"
+            />
+            <div className="absolute inset-24 rounded-full border border-health/25" />
+            <div className="absolute left-1/2 top-0 h-1/2 w-px origin-bottom bg-linear-to-b from-transparent via-primary/45 to-transparent" />
+          </div>
+          {["-6rem", "1.5rem", "9rem"].map((top, index) => (
+            <div
+              key={top}
+              data-terms-track
+              className="absolute left-[-18%] h-16 w-[140%] rotate-[-8deg] border-y border-white/10 bg-linear-to-r from-primary/0 via-primary/10 to-accent/0"
+              style={{ top, transformOrigin: "center" }}
+            >
+              <div className={`h-full w-full border-y ${index === 1 ? "border-accent/20" : "border-primary/15"}`} />
+            </div>
+          ))}
+          {!shouldReduceMotion && (
+            <motion.div
+              className="absolute inset-y-0 w-40 -skew-x-12 bg-linear-to-r from-transparent via-white/12 to-transparent blur-xl"
+              animate={{ x: ["-20vw", "120vw"] }}
+              transition={{ duration: 7, repeat: Infinity, repeatDelay: 2, ease: "easeInOut" }}
+            />
+          )}
+        </motion.div>
+
+        <div className="container-page relative z-10 grid gap-10 py-14 sm:py-18 lg:grid-cols-[1.2fr_.8fr] lg:items-end">
           <div>
             <div
               data-terms-chip
@@ -205,16 +326,12 @@ export default function TermsExperience({ termsSections }) {
 
             <h1
               data-terms-title
-              className="mt-5 max-w-4xl text-4xl font-black leading-[0.98] tracking-[-0.045em] text-ink sm:text-6xl"
+              className="mt-5 max-w-4xl text-4xl font-black leading-[0.98] tracking-normal text-ink sm:text-6xl"
             >
               Terms crafted for
               <AuroraText
-              colors={["#ff6687", "#fefeff", "#a142ff", "#FFFFFF"]}
+                colors={["#ff6687", "#fefeff", "#a142ff", "#FFFFFF"]}
                 className="block bg-clip-text pb-2 text-transparent"
-                // style={{
-                //   backgroundImage:
-                //     "linear-gradient(100deg, var(--primary), var(--accent), var(--health))",
-                // }}
               >
                 transparent participation.
               </AuroraText>
@@ -257,9 +374,44 @@ export default function TermsExperience({ termsSections }) {
         </div>
       </section>
 
-      <section className="container-page relative py-10 sm:py-14">
-        <div className="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start lg:gap-10">
-          <aside data-terms-aside className="lg:self-start lg:h-fit">
+      <section className="relative isolate overflow-hidden py-10 sm:py-14">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+        >
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_78%_18%,color-mix(in_srgb,var(--accent)_9%,transparent),transparent_28%),linear-gradient(to_bottom,color-mix(in_srgb,var(--surface)_55%,transparent),transparent_24%)]" />
+          <motion.div
+            className="absolute inset-0 opacity-20"
+            animate={shouldReduceMotion ? undefined : { y: [0, 36, 0] }}
+            transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
+            style={{
+              backgroundImage:
+                "linear-gradient(color-mix(in srgb, var(--primary) 22%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--primary) 22%, transparent) 1px, transparent 1px)",
+              backgroundSize: "56px 56px",
+              maskImage:
+                "linear-gradient(to right, transparent, black 18%, black 82%, transparent)",
+            }}
+          />
+          <svg
+            viewBox="0 0 1200 900"
+            preserveAspectRatio="none"
+            className="absolute inset-0 h-full w-full opacity-30"
+          >
+            <path
+              data-terms-page-path
+              d="M-80 760 C140 520 250 920 470 650 S790 210 980 480 S1240 190 1300 340"
+              fill="none"
+              stroke="color-mix(in srgb, var(--accent) 55%, transparent)"
+              strokeWidth="2"
+              strokeDasharray="10 18"
+            />
+          </svg>
+          <div className="absolute left-[7%] top-24 h-56 w-56 rounded-full border border-primary/15" />
+          <div className="absolute left-[9%] top-32 h-40 w-40 rounded-full border border-dashed border-health/20" />
+        </div>
+
+        <div className="container-page grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start lg:gap-10">
+          <aside data-terms-aside className="hidden lg:block lg:h-fit lg:self-start">
             <div className="rounded-2xl border border-border/80 bg-card/85 p-4 backdrop-blur-sm">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-soft">
                 Quick Jump
@@ -290,46 +442,39 @@ export default function TermsExperience({ termsSections }) {
             </div>
           </aside>
 
-          <div data-terms-grid className="space-y-6">
-            {termsSections.map((section, index) => {
-              const sectionId = toSectionId(section.title);
+          <div data-terms-grid className="min-w-0">
+            <Carousel
+              className="pb-16 lg:hidden"
+              label="Terms and conditions"
+              opts={{ align: "start", containScroll: "trimSnaps" }}
+            >
+              <CarouselContent className="items-stretch">
+                {termsSections.map((section, index) => (
+                  <CarouselItem key={section.title} className="h-full">
+                    <TermsCard
+                      section={section}
+                      index={index}
+                      id={`mobile-${toSectionId(section.title)}`}
+                    />
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+              <CarouselPrevious className="top-auto bottom-0 left-1/2 -translate-x-[calc(100%+0.5rem)]" />
+              <CarouselNext className="top-auto right-1/2 bottom-0 translate-x-[calc(100%+0.5rem)]" />
+              <CarouselIndicators className="absolute inset-x-0 bottom-12 [&_button]:bg-primary/35 [&_button[aria-selected='true']]:bg-accent" />
+            </Carousel>
 
-              return (
-                <article
+            <div className="hidden space-y-6 lg:block">
+              {termsSections.map((section, index) => (
+                <TermsCard
                   key={section.title}
-                  id={sectionId}
-                  data-terms-card
-                  className="group relative overflow-hidden rounded-3xl border border-border/80 bg-card/92 p-5 shadow-sm transition-transform duration-300 hover:-translate-y-1 sm:p-7"
-                >
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-linear-to-r from-primary via-accent to-health opacity-85"
-                  />
-
-                  <div className="mb-4 inline-flex items-center gap-3">
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface text-xs font-bold text-primary">
-                      {index + 1}
-                    </span>
-                    <h2 className="text-lg font-semibold text-ink sm:text-xl">
-                      {section.title}
-                    </h2>
-                  </div>
-
-                  <ul className="space-y-2.5 text-sm leading-relaxed text-ink-soft sm:text-base">
-                    {section.points.map((point) => (
-                      <li key={point} className="flex items-start gap-2.5">
-                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                        <span>{point}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="mt-10 rounded-3xl border border-border bg-surface/92 p-5 sm:p-7">
+                  section={section}
+                  index={index}
+                  id={toSectionId(section.title)}
+                />
+              ))}
+            </div>
+        <div className="mt-10 rounded-3xl border max-w-4xl mx-auto border-border bg-surface/92 p-5 sm:p-7">
           <p className="text-sm leading-relaxed text-ink-soft sm:text-base">
             For any clarification regarding these terms, email
             <a
@@ -349,6 +494,9 @@ export default function TermsExperience({ termsSections }) {
             read and accepted these terms.
           </p>
         </div>
+          </div>
+        </div>
+
       </section>
     </main>
   );

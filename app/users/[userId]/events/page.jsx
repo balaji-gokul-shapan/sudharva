@@ -1,6 +1,7 @@
 import EventRegistrationModule from "./EventRegistrationModule";
 import { getUserRegistrationServer } from "@/lib/server/getUserRegistration";
-import ReceiptPrinter from "@/components/animation/receipt-printer";
+import ReceiptModal from "./ReceiptModal";
+import { useLoginUserMetadata } from "../data/registerInfo";
 
 const pick = (...values) => {
   for (const value of values) {
@@ -335,20 +336,25 @@ export default async function UserEventsPage({ params }) {
       registration?.amount_paise,
     ),
   );
-  const isPremiumMember =
-    toBoolean(
-      registration?.premium_bib_number_status,
-      registration?.bib?.premium_bib_number_status,
-      registration?.order_notes?.is_premium,
-      registration?.notes?.is_premium,
-    ) ||
-    Boolean(
-      pick(
-        registration?.bib_number,
-        registration?.bib?.bib_number,
-        orderNotes?.premium_bib_number,
-      ),
-    );
+  const premiumStatusValues = [
+    registration?.premium_bib_number_status,
+    registration?.bib?.premium_bib_number_status,
+    registration?.order_notes?.is_premium,
+    registration?.notes?.is_premium,
+  ];
+  const hasPremiumStatus = premiumStatusValues.some(
+    (value) => value !== undefined && value !== null && value !== "",
+  );
+  const isPremiumMember = hasPremiumStatus
+    ? toBoolean(...premiumStatusValues)
+    : Boolean(
+        pick(
+          registration?.bib_number,
+          registration?.bib?.bib_number,
+          orderNotes?.premium_bib_number,
+        ),
+      );
+    
   const paymentDate = pick(
     registration?.payment_completed_timestamp,
     registration?.timestamps?.payment_completed_at,
@@ -361,21 +367,22 @@ export default async function UserEventsPage({ params }) {
   
 
   return (
-    <div className="space-y-6">
-      <EventRegistrationModule userId={userId} registration={registration} />
-
+    <EventRegistrationModule userId={userId} registration={registration}>
       {showReceipt ? (
-        <section className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-7">
-          <div className="mb-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
-              Payment Receipt
+        <section className="flex flex-col gap-5 rounded-3xl border border-border bg-card p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-7">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-accent">
+              Payment complete
             </p>
             <h2 className="mt-1 text-lg font-bold text-foreground">
-              Download Your Receipt
+              Your receipt is ready
             </h2>
+            <p className="mt-1 text-sm text-ink-soft">
+              View the receipt in a secure dialog or download a copy.
+            </p>
           </div>
 
-          <ReceiptPrinter
+          <ReceiptModal
             merchant="Sudharva Marathon"
             order={receiptOrder}
             date={new Date().toLocaleString("en-IN")}
@@ -387,18 +394,14 @@ export default async function UserEventsPage({ params }) {
             participantCategory={participantCategory}
             baseAmt={baseAmt}
             totalAmount={totalAmount}
-            autoPrint={true}
-            downloadOnly={true}
-            actionLabel="Download"
             isPremiumMember={isPremiumMember}
             paymentDate={paymentDate}
             referenceCode={receiptOrder}
             hasOrderNotes={hasOrderNotes}
             orderNotes={orderNotes}
-            className="mx-auto"
           />
         </section>
       ) : null}
-    </div>
+    </EventRegistrationModule>
   );
 }

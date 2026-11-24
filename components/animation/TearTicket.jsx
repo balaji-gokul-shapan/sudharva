@@ -573,6 +573,10 @@ export default function TearTicket({
                     className="tear-ticket__image"
                     src={image}
                     alt={imageAlt}
+                    width={resolvedArtWidth}
+                    height={resolvedArtHeight}
+                    loading="lazy"
+                    decoding="async"
                     draggable={false}
                     style={{
                       objectFit: imageFit,

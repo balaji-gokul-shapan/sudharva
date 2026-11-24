@@ -153,6 +153,36 @@ const extractRegistration = (payload) => {
   return payload.data || payload.result || payload.registration || payload;
 };
 
+const toSerializablePayload = (registrationData) => {
+  if (!registrationData || typeof registrationData !== "object") {
+    return registrationData;
+  }
+
+  const { institute_id_image: image, ...serializable } = registrationData;
+  return typeof File !== "undefined" && image instanceof File
+    ? { ...serializable, institute_id_image: image.name }
+    : serializable;
+};
+
+const toRegistrationBody = (registrationData) => {
+  const body = new FormData();
+
+  Object.entries(registrationData || {}).forEach(([key, value]) => {
+    if (value == null) return;
+    if (key === "institute_id_image" && value === "") return;
+
+    if (typeof File !== "undefined" && value instanceof File) {
+      body.append(key, value, value.name);
+    } else if (typeof value === "object") {
+      body.append(key, JSON.stringify(value));
+    } else {
+      body.append(key, String(value));
+    }
+  });
+
+  return body;
+};
+
 const initialState = {
   loading: false,
   error: null,
@@ -187,13 +217,12 @@ export const createRegistration = createAsyncThunk(
 
     const createRequest = async (token) => {
       const resolvedToken = resolveRequestToken(token);
-      return axios.post("/api/registrations/create", registrationData, {
-        headers: {
-          "Content-Type": "application/json",
-          ...(resolvedToken
-            ? { Authorization: `Bearer ${resolvedToken}` }
-            : {}),
-        },
+      const body = toRegistrationBody(registrationData);
+
+      return axios.post("/api/registrations/create", body, {
+        headers: resolvedToken
+          ? { Authorization: `Bearer ${resolvedToken}` }
+          : {},
       });
     };
 
@@ -256,7 +285,7 @@ const createRegistrationSlice = createSlice({
       const response = action.payload?.response ?? null;
       const dataCandidate = action.payload?.data ?? response;
 
-      state.requestPayload = requestPayload;
+      state.requestPayload = toSerializablePayload(requestPayload);
       state.response = response;
       state.data = extractRegistration(dataCandidate);
       state.success = Boolean(state.data || state.response);
@@ -269,14 +298,14 @@ const createRegistrationSlice = createSlice({
         state.loading = true;
         state.error = null;
         state.success = false;
-        state.requestPayload = action.meta?.arg ?? null;
+        state.requestPayload = toSerializablePayload(action.meta?.arg);
       })
       .addCase(createRegistration.fulfilled, (state, action) => {
         state.loading = false;
         state.success = true;
         state.data = extractRegistration(action.payload);
         state.response = action.payload;
-        state.requestPayload = action.meta?.arg ?? state.requestPayload;
+        state.requestPayload = toSerializablePayload(action.meta?.arg) ?? state.requestPayload;
       })
       .addCase(createRegistration.rejected, (state, action) => {
         state.loading = false;

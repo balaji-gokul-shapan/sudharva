@@ -21,12 +21,26 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { resetClientSessionData } from "@/lib/resetClientSession";
 import { RainbowButton } from "@/components/animation/rainbowButton";
-import { useAppDispatch } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { requestOtp } from "@/store/slices/otp/otpRequestSlice";
 import { registerUser } from "@/store/slices/users/userRegisterSlice";
 import { loginUser } from "@/store/slices/users/userLoginSlice";
 import { verifyOtp } from "@/store/slices/otp/otpVerifySlice";
-import { ArrowRightDoubleIcon, CancelCircleIcon, EyeIcon, EyeOffIcon, HelpCircleIcon, Mail01Icon, PasswordValidationIcon, PhoneIcon, UserCircleIcon } from "@animateicons/react/huge";
+import { selectValidateOrgState, validateOrgAcc } from "@/store/slices/organisation/ValidateOrgSlice";
+import {
+  ArrowRightDoubleIcon,
+  BadgeCheckIcon,
+  CancelCircleIcon,
+  CheckListIcon,
+  Coupon01Icon,
+  EyeIcon,
+  EyeOffIcon,
+  HelpCircleIcon,
+  Mail01Icon,
+  PasswordValidationIcon,
+  PhoneIcon,
+  UserCircleIcon,
+} from "@animateicons/react/huge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -35,6 +49,10 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from "@/components/ui/tooltip";
+import CodeSlots from "../animation/CodeSlots";
+import OrganisationQuestionnaire from "@/app/register/[organisation]/Questionnaire";
+import { AuroraText } from "../animation/AuroraText";
+import { usePathname, useSearchParams } from "next/navigation";
 
 const panelVariants = {
   enter: (direction) => ({
@@ -104,19 +122,20 @@ function validateAccountPayload({ username, password, confirmPassword }) {
 
 const stripHtml = (html) => {
   if (typeof window === "undefined") {
-    return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    return html
+      .replace(/<[^>]*>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
   }
 
   const doc = new DOMParser().parseFromString(html, "text/html");
 
   // Remove scripts, styles, and other non-readable elements
-  doc.querySelectorAll("script, style, noscript, svg").forEach((el) =>
-    el.remove()
-  );
+  doc
+    .querySelectorAll("script, style, noscript, svg")
+    .forEach((el) => el.remove());
 
-  return (doc.body.textContent || "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return (doc.body.textContent || "").replace(/\s+/g, " ").trim();
 };
 export const toReadableErrorMessage = (payload, fallback = "Login failed") => {
   if (!payload) return fallback;
@@ -135,7 +154,10 @@ export const toReadableErrorMessage = (payload, fallback = "Login failed") => {
   }
 
   if (typeof payload === "object") {
-    if (Array.isArray(payload.non_field_errors) && payload.non_field_errors[0]) {
+    if (
+      Array.isArray(payload.non_field_errors) &&
+      payload.non_field_errors[0]
+    ) {
       return toReadableErrorMessage(payload.non_field_errors[0], fallback);
     }
 
@@ -170,37 +192,42 @@ export default function RegisterForm({
   setIsAuthenticated,
   identifier,
   setIdentifier,
+  isCorporate,
+  setIsCorporate,
 }) {
   const dispatch = useAppDispatch();
   const [isResettingSession, setIsResettingSession] = useState(false);
   const [identifierType, setIdentifierType] = useState("email");
   const [otp, setOtp] = useState("");
-  const [step, setStep] = useState("identifier");
+  const [step, setStep] = useState(isCorporate ? "couponCode" : "identifier");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [justVerified, setJustVerified] = useState(false);
   const [direction, setDirection] = useState(1);
   const [isRequestingOtp, setIsRequestingOtp] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [isSubmitAccessCode, setIsSubmitAccessCode] = useState(false);
   const [resendCountdown, setResendCountdown] = useState(0);
-  // const [username, setUsername] = useState("");
-  // const [password, setPassword] = useState("");
-  // const [confirmPassword, setConfirmPassword] = useState("");
   const [userCreds, setUserCreds] = useState({
     username: "",
     password: "",
     confirmPassword: "",
   });
+  const [status, setStatus] = useState("idle");
+  const [isValidatingPromoCode, setIsValidatingPromoCode] = useState(false);
+  const [validatedPromoCode, setValidatedPromoCode] = useState("");
   const [isCreatingAccount, setIsCreatingAccount] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] =
     useState(false);
 
+  
   const pageRef = useRef(null);
   const visualRef = useRef(null);
   const reducedMotion = useReducedMotion();
 
   const isEmail = identifierType === "email";
+  console.log(isValidatingPromoCode);
 
   const handleSignInClick = async (event) => {
     event.preventDefault();
@@ -360,7 +387,8 @@ export default function RegisterForm({
 
     const sent = await requestRegistrationOtp({
       payload,
-      successMessage: "Verification code sent. Enter the 6-digit OTP to continue.",
+      successMessage:
+        "Verification code sent. Enter the 6-digit OTP to continue.",
     });
 
     if (!sent) return;
@@ -461,6 +489,7 @@ export default function RegisterForm({
           username: userCreds.username,
           password: userCreds.password,
           email: identifier.trim(),
+          web_url: getUrl
         }),
       ).unwrap();
 
@@ -489,14 +518,69 @@ export default function RegisterForm({
       setJustVerified(false);
       setIsAuthenticated(true);
     }, 1400);
-
   };
 
-  const handleOtpChange = (event) => {
-    setOtp(event.target.value.replace(/\D/g, "").slice(0, 6));
+  const handleOtpChange = (valueOrEvent) => {
+    const nextValue =
+      typeof valueOrEvent === "string"
+        ? valueOrEvent
+        : valueOrEvent?.target?.value || "";
+    const sanitizedOtp = nextValue.replace(/\D/g, "").slice(0, 6);
+    const currentOtp = String(otp || "");
+
+    if (sanitizedOtp === currentOtp) {
+      return;
+    }
+
+    setOtp(sanitizedOtp);
     setError("");
     setNotice("");
     setIsAuthenticated(false);
+  };
+
+  const handleOtpComplete = async (code) => {
+    const completedOtp = String(code ?? "")
+      .replace(/\D/g, "")
+      .slice(0, 6);
+    const validationError = validateIdentifier(identifier, identifierType);
+
+    if (isVerifyingOtp || validationError || !/^\d{6}$/.test(completedOtp)) {
+      if (validationError) {
+        setError(validationError);
+        setNotice("");
+      }
+      return;
+    }
+
+    const trimmedIdentifier = identifier.trim();
+
+    try {
+      setIsVerifyingOtp(true);
+      setError("");
+      setNotice("");
+      await dispatch(
+        verifyOtp({
+          email: identifierType === "email" ? trimmedIdentifier : null,
+          mobile_number: identifierType === "phone" ? trimmedIdentifier : null,
+          otp: completedOtp,
+        }),
+      ).unwrap();
+
+      setOtp(completedOtp);
+      setNotice("OTP verified. Complete your account setup.");
+      setDirection(1);
+      setStep("account");
+    } catch (verificationError) {
+      setError(
+        toReadableErrorMessage(
+          verificationError,
+          "Unable to verify OTP right now. Please try again.",
+        ),
+      );
+      setNotice("");
+    } finally {
+      setIsVerifyingOtp(false);
+    }
   };
 
   const goBack = () => {
@@ -517,6 +601,161 @@ export default function RegisterForm({
     setIsAuthenticated(false);
   };
 
+  const isIdentifierStep = step === "identifier";
+  const isOtpStep = step === "otp";
+  const isAccountStep = step === "account";
+  const trimmedIdentifier = identifier.trim();
+  const isCouponCode = step === "couponCode";
+  const isQuestionnaire = step === "questionnaire";
+  const hasCompletedCoupon =
+    isQuestionnaire || isIdentifierStep || isOtpStep || isAccountStep;
+  const hasCompletedQuestionnaire =
+    isIdentifierStep || isOtpStep || isAccountStep;
+  const hasCompletedIdentifier = isOtpStep || isAccountStep;
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+ const getUrl = ` https://www.sudharva.com${pathname}?${searchParams.toString()}`;
+    console.log(getUrl, "urk");
+  const handlePromoCodeComplete = async (code) => {
+    const promoCode = String(code ?? "").trim();
+    // ${window.location.origin}
+   
+
+    if (!/^\d{6}$/.test(promoCode)) return;
+
+    setIsValidatingPromoCode(true);
+    setValidatedPromoCode("");
+    setError("");
+    setNotice("");
+
+    try {
+      const validationData = await dispatch(
+        validateOrgAcc({ promocode: promoCode, web_url: getUrl }),
+      ).unwrap();
+      setIsCorporate?.({
+        isOrganisation: true,
+        orgData: validationData,
+      });
+      setValidatedPromoCode(promoCode);
+      setNotice("Organisation promo code validated.");
+      setStep("questionnaire");
+    } catch (validationError) {
+      setError(
+        toReadableErrorMessage(
+          validationError,
+          "Unable to validate the organisation promo code. Please try again.",
+        ),
+      );
+    } finally {
+      setIsValidatingPromoCode(false);
+    }
+  };
+
+  const handleCouponCodeSubmit = (event) => {
+    event.preventDefault();
+
+    const promoCode = identifier.trim();
+    if (!/^\d{6}$/.test(promoCode)) {
+      setError("Enter all 6 digits of the organisation promo code.");
+      setNotice("");
+      return;
+    }
+    
+    if (isValidatingPromoCode || validatedPromoCode !== promoCode) {
+      setError("Validate your organisation promo code before continuing.");
+      setNotice("");
+      return;
+    }
+
+    setError("");
+    setNotice("");
+    setDirection(1);
+    setIsValidatingPromoCode(false);
+    setStep("questionnaire");
+  };
+
+  const handleQuestionnaireSubmit = (event) => {
+    event?.preventDefault?.();
+    setError("");
+    setNotice("");
+    setDirection(1);
+    setStep("identifier");
+  };
+
+  const handleQuestionnaireBack = () => {
+    setDirection(-1);
+    setStep("couponCode");
+    setError("");
+    setNotice("");
+  };
+
+  const handleBackToQuestionnaire = () => {
+    setDirection(-1);
+    setStep("questionnaire");
+    setError("");
+    setNotice("");
+  };
+
+  const stepContent = isCouponCode
+    ? {
+        eyebrow: "COUPON CHECK",
+        title: "Apply your coupon code.",
+        description: "Enter your organization coupon code to continue.",
+      }
+    : isQuestionnaire
+      ? {
+          eyebrow: "ORGANISATION PROFILE",
+          title: "Complete the questionnaire.",
+          description:
+            "Answer the organisation questions to proceed to contact verification.",
+        }
+      : isIdentifierStep
+        ? {
+            eyebrow: "YOUR MARATHON STORY",
+            title: "Make your first move.",
+            description:
+              "Start with your email. Your journey to the starting line begins here.",
+          }
+        : isOtpStep
+          ? {
+              eyebrow: "ONE LAST CHECK",
+              title: "Let’s make it official.",
+              description: `Enter the 6-digit verification code for ${trimmedIdentifier}.`,
+            }
+          : {
+              eyebrow: "ONE LAST CHECK",
+              title: "Create your account.",
+              description:
+                "Choose a username and password to finish creating your account.",
+            };
+
+  const editorialContent = isCorporate
+    ? {
+        eyebrow: "ORGANISATION REGISTRATION",
+        titleLine1: "Turn team spirit into impact.",
+        titleLine2: "Register your organisation with purpose.",
+        description:
+          "Bring your colleagues, community, or institution together for a healthier tomorrow. Manage participation under one unified organisation registration flow.",
+        stat1Title: "Team Participation",
+        stat1Copy: "Onboard your members in one coordinated flow.",
+        stat2Title: "Unified Coordination",
+        stat2Copy:
+          "Track registration details with a single organisation profile.",
+        footer: "LEAD WITH PURPOSE. RUN TOGETHER.",
+      }
+    : {
+        eyebrow: "YOUR FIRST STEP CHANGES EVERYTHING",
+        titleLine1: "Don't just watch the movement.",
+        titleLine2: "Be the reason it moves.",
+        description:
+          "Lace up for something bigger than a finish line. Join Sudharva Marathon and take a meaningful step towards a healthier, more active tomorrow.",
+        stat1Title: "Every Step Counts",
+        stat1Copy: "Small steps. Lasting change.",
+        stat2Title: "One Shared Goal",
+        stat2Copy: "Move together. Live better.",
+        footer: "MOVE WITH PURPOSE. MAKE EVERY MILE MATTER.",
+      };
+
   return (
     <section
       ref={pageRef}
@@ -527,7 +766,7 @@ export default function RegisterForm({
         {/* Registration editorial panel */}
         <aside
           ref={visualRef}
-          className="relative isolate flex min-h-[420px] flex-col justify-between overflow-hidden bg-gradient-primary p-6 text-white sm:p-10 lg:p-12"
+          className="relative isolate flex min-h-[200px] flex-col justify-between overflow-hidden bg-gradient-primary p-6 text-white sm:p-10 lg:p-12"
         >
           <div
             aria-hidden="true"
@@ -574,45 +813,48 @@ export default function RegisterForm({
             </motion.span>
 
             <p className="register-eyebrow text-xs font-bold uppercase tracking-[0.22em] text-foreground">
-              YOUR FIRST STEP CHANGES EVERYTHING
+              {editorialContent.eyebrow}
             </p>
 
-            <h1 className="register-headline mt-4 text-2xl font-bold leading-[1.08] text-volunteer-tint sm:text-3xl lg:text-4xl">
-              Don&apos;t just watch the movement.
-              <span className="mt-2 block text-secondary/80">
-                Be the reason it moves.
-              </span>
+            <h1 className="register-headline mt-4 text-xl font-bold leading-[1.08] text-volunteer-tint sm:text-2xl lg:text-3xl">
+              {editorialContent.titleLine1}
+              <AuroraText
+                colors={["#FFF1B8", "#FFD08A ", "#FF9E9E ", "#F5B5E8 "]}
+                className="mt-2 block text-health text-2xl font-bold leading-[1.08] sm:text-3xl lg:text-4xl"
+              >
+                {editorialContent.titleLine2}
+              </AuroraText>
             </h1>
 
             <p className="register-copy mt-6 max-w-md text-sm leading-7 text-foreground sm:text-base">
-              Lace up for something bigger than a finish line. Join Sudharva
-              Marathon and take a meaningful step towards a healthier, more
-              active tomorrow.
+              {editorialContent.description}
             </p>
 
             <div className="mt-8 grid grid-cols-2 gap-3">
               <div className="register-stat rounded-2xl border border-white/15 bg-white/[0.07] p-4 backdrop-blur-sm">
                 <Sparkle size={21} className="mb-3 text-accent" />
                 <p className="text-sm font-bold text-white">
-                  Every Step Counts
+                  {editorialContent.stat1Title}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-white/65">
-                  Small steps. Lasting change.
+                  {editorialContent.stat1Copy}
                 </p>
               </div>
 
               <div className="register-stat rounded-2xl border border-white/15 bg-white/[0.07] p-4 backdrop-blur-sm">
                 <ShieldCheck size={21} className="mb-3 text-accent" />
-                <p className="text-sm font-bold text-white">One Shared Goal</p>
+                <p className="text-sm font-bold text-white">
+                  {editorialContent.stat2Title}
+                </p>
                 <p className="mt-1 text-xs leading-relaxed text-white/65">
-                  Move together. Live better.
+                  {editorialContent.stat2Copy}
                 </p>
               </div>
             </div>
           </div>
 
           <p className="hidden text-xs font-medium tracking-wide text-white/70 lg:block">
-            MOVE WITH PURPOSE. MAKE EVERY MILE MATTER.
+            {editorialContent.footer}
           </p>
         </aside>
 
@@ -653,16 +895,81 @@ export default function RegisterForm({
             {/* Progress */}
             <div className="mb-8">
               <div className="mb-5 flex items-center gap-3">
+                {isCorporate && (
+                  <>
+                    <span
+                      className={cn(
+                        "grid h-9 w-9 place-items-center rounded-full text-xs font-bold",
+                        isCouponCode
+                          ? "bg-accent text-accent-foreground"
+                          : hasCompletedCoupon
+                            ? "bg-success text-white"
+                            : "bg-muted text-ink-soft",
+                      )}
+                    >
+                      {hasCompletedCoupon ? (
+                        <Coupon01Icon size={18} weight="fill" />
+                      ) : (
+                        "01"
+                      )}
+                    </span>
+
+                    <span
+                      aria-hidden="true"
+                      className="relative h-0.5 flex-1 overflow-hidden rounded-full bg-border"
+                    >
+                      <motion.span
+                        className="absolute inset-0 origin-left bg-success"
+                        initial={false}
+                        animate={{ scaleX: hasCompletedCoupon ? 1 : 0 }}
+                        transition={{ duration: 0.4 }}
+                      />
+                    </span>
+
+                    <span
+                      className={cn(
+                        "grid h-9 w-9 place-items-center rounded-full text-xs font-bold",
+                        isQuestionnaire
+                          ? "bg-accent text-accent-foreground"
+                          : hasCompletedQuestionnaire
+                            ? "bg-success text-white"
+                            : "bg-muted text-ink-soft",
+                      )}
+                    >
+                      {hasCompletedQuestionnaire ? (
+                        <CheckListIcon size={18} weight="fill" />
+                      ) : (
+                        "02"
+                      )}
+                    </span>
+
+                    <span
+                      aria-hidden="true"
+                      className="relative h-0.5 flex-1 overflow-hidden rounded-full bg-border"
+                    >
+                      <motion.span
+                        className="absolute inset-0 origin-left bg-success"
+                        initial={false}
+                        animate={{ scaleX: hasCompletedQuestionnaire ? 1 : 0 }}
+                        transition={{ duration: 0.4 }}
+                      />
+                    </span>
+                  </>
+                )}
                 <span
                   className={cn(
                     "grid h-9 w-9 place-items-center rounded-full text-xs font-bold",
-                    step === "identifier"
+                    isIdentifierStep
                       ? "bg-accent text-accent-foreground"
-                      : "bg-success text-white",
+                      : hasCompletedIdentifier
+                        ? "bg-success text-white"
+                        : "bg-muted text-ink-soft",
                   )}
                 >
-                  {step !== "identifier" ? (
+                  {hasCompletedIdentifier ? (
                     <UserCircleIcon size={18} weight="fill" />
+                  ) : isCorporate ? (
+                    "03"
                   ) : (
                     "01"
                   )}
@@ -675,7 +982,7 @@ export default function RegisterForm({
                   <motion.span
                     className="absolute inset-0 origin-left bg-success"
                     initial={false}
-                    animate={{ scaleX: step === "identifier" ? 0 : 1 }}
+                    animate={{ scaleX: hasCompletedIdentifier ? 1 : 0 }}
                     transition={{ duration: 0.4 }}
                   />
                 </span>
@@ -683,15 +990,17 @@ export default function RegisterForm({
                 <span
                   className={cn(
                     "grid h-9 w-9 place-items-center rounded-full text-xs font-bold",
-                    step === "otp"
+                    isOtpStep
                       ? "bg-accent text-accent-foreground"
-                      : step === "account"
+                      : isAccountStep
                         ? "bg-success text-white"
-                        : "bg-muted text-white",
+                        : "bg-muted text-ink-soft",
                   )}
                 >
-                  {step === "account" ? (
+                  {isAccountStep ? (
                     <PasswordValidationIcon size={18} weight="fill" />
+                  ) : isCorporate ? (
+                    "04"
                   ) : (
                     "02"
                   )}
@@ -704,7 +1013,7 @@ export default function RegisterForm({
                   <motion.span
                     className="absolute inset-0 origin-left bg-success"
                     initial={false}
-                    animate={{ scaleX: step === "account" ? 1 : 0 }}
+                    animate={{ scaleX: isAccountStep ? 1 : 0 }}
                     transition={{ duration: 0.4 }}
                   />
                 </span>
@@ -712,19 +1021,18 @@ export default function RegisterForm({
                 <span
                   className={cn(
                     "grid h-9 w-9 place-items-center rounded-full text-xs font-bold",
-                    step === "account"
+                    isAccountStep
                       ? "bg-accent text-accent-foreground"
-                      : "bg-muted text-white",
+                      : "bg-muted text-ink-soft",
                   )}
                 >
-                  03
+                  {isCorporate ? "05" : "03"}
+                  {/* <BadgeCheckIcon size={18} weight="fill" /> */}
                 </span>
               </div>
 
               <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-accent">
-                {step === "identifier"
-                  ? "YOUR MARATHON STORY"
-                  : "ONE LAST CHECK"}
+                {stepContent.eyebrow}
               </p>
 
               <AnimatePresence mode="wait" initial={false}>
@@ -736,26 +1044,184 @@ export default function RegisterForm({
                   transition={{ duration: 0.25 }}
                 >
                   <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                    {step === "identifier"
-                      ? "Make your first move."
-                      : step === "otp"
-                        ? "Let’s make it official."
-                        : "Create your account."}
+                    {stepContent.title}
                   </h2>
 
                   <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-                    {step === "identifier"
-                      ? "Start with your email or phone number. Your journey to the starting line begins here."
-                      : step === "otp"
-                        ? `Enter the 6-digit verification code for ${identifier.trim()}.`
-                        : "Choose a username and password to finish creating your account."}
+                    {stepContent.description}
                   </p>
                 </motion.div>
               </AnimatePresence>
             </div>
 
             <AnimatePresence mode="wait" initial={false} custom={direction}>
-              {step === "identifier" ? (
+              {step === "couponCode" ? (
+                <motion.form
+                  key="register-identifier"
+                  custom={direction}
+                  onSubmit={handleCouponCodeSubmit}
+                  noValidate
+                  variants={panelVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ type: "spring", stiffness: 300, damping: 32 }}
+                >
+                  <div>
+                    <Label
+                      htmlFor="register-identifier"
+                      className="mb-2 block text-sm font-semibold text-foreground"
+                    >
+                      {"Promo Code"}
+                    </Label>
+                    {/* <div className="relative">
+                      {isEmail ? (
+                        <Mail01Icon
+                          size={19}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-ink-soft"
+                        />
+                      ) : (
+                        <PhoneIcon
+                          size={19}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-ink-soft"
+                        />
+                      )}
+                      <Input
+                        id="register-identifier"
+                        name="identifier"
+                        type={isEmail ? "email" : "tel"}
+                        inputMode={isEmail ? "email" : "tel"}
+                        autoComplete={isEmail ? "email" : "tel"}
+                        autoFocus
+                        required
+                        value={identifier}
+                        onChange={(event) => {
+                          setIdentifier(event.target.value);
+                          setError("");
+                          setNotice("");
+                        }}
+                        placeholder={
+                          isEmail ? "you@example.com" : "+91 98765 43210"
+                        }
+                        aria-invalid={Boolean(error)}
+                        aria-describedby={
+                          error ? "register-error" : "register-hint"
+                        }
+                        className={cn(
+                          "min-h-12 w-full rounded-xl border border-border bg-background py-3 pl-12 pr-4 text-sm text-foreground outline-none transition placeholder:text-ink-soft/60 focus:border-accent focus:ring-accent/10",
+                          error &&
+                            "border-destructive focus:border-destructive",
+                          identifier.length > 0 && "pr-10",
+                        )}
+                      />
+                      {identifier.length > 0 && (
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setIdentifier("");
+                            setError("");
+                            setNotice("");
+                          }}
+                          aria-label="Clear identifier"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 p-1"
+                        >
+                          <CancelCircleIcon size={20} aria-hidden="true" />
+                        </Button>
+                      )}
+                    </div> */}
+                    <CodeSlots
+                      length={6}
+                      value={identifier}
+                      status={status}
+                      onChange={(code) => {
+                        setIdentifier(code);
+                        setStatus("idle");
+                        setValidatedPromoCode("");
+                        setError("");
+                        setNotice("");
+                      }}
+                      onComplete={handlePromoCodeComplete}
+                      accentColor="var(--codeslots-accent)"
+                      inkColor="var(--codeslots-ink)"
+                      slotColor="var(--codeslots-slot)"
+                      digitColor="var(--codeslots-digit)"
+                      dangerColor="var(--codeslots-danger)"
+                      slotSize={64}
+                      gap={8}
+                      radius={12}
+                      bounce={0.2}
+                      settle={0.3}
+                      rise={8}
+                      cascade={20}
+                      mask={false}
+                      caret
+                      outcome="accept"
+                      disabled={isValidatingPromoCode}
+                    />
+                  </div>
+
+                  <p
+                    id={error ? "register-error" : "register-hint"}
+                    role={error ? "alert" : undefined}
+                    className={cn(
+                      "mt-2 min-h-5 text-xs",
+                      error
+                        ? "font-medium text-destructive"
+                        : notice
+                          ? "font-medium text-success"
+                          : "text-ink-soft",
+                    )}
+                  >
+                    {error ||
+                      notice ||
+                      "Enter the 6-character organisation promo code."}
+                  </p>
+
+                  <RainbowButton
+                    type="submit"
+                    variant="accent"
+                    size="lg"
+                    disabled={
+                      isValidatingPromoCode ||
+                      !/^\d{6}$/.test(identifier.trim())
+                      // || validatedPromoCode !== identifier.trim()
+                    }
+                    className="mt-4 min-h-12 w-full rounded-xl"
+                  >
+                    <motion.span className="inline-flex" whileHover={{ x: 2 }}>
+                      {isValidatingPromoCode
+                        ? "Validating code..."
+                        : isRequestingOtp
+                          ? "Sending OTP..."
+                          : "Start My Journey"}
+                    </motion.span>
+                    <ArrowRight size={18} weight="bold" />
+                  </RainbowButton>
+
+                  <p className="mt-4 text-center text-xs leading-relaxed text-ink-soft">
+                    One step closer to the start line.
+                  </p>
+                </motion.form>
+              ) : step === "questionnaire" ? (
+                <motion.div
+                  key="register-questionnaire"
+                  custom={direction}
+                  variants={panelVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ type: "spring", stiffness: 300, damping: 32 }}
+                >
+                  <OrganisationQuestionnaire
+                    onSubmit={handleQuestionnaireSubmit}
+                    onBack={handleQuestionnaireBack}
+                  />
+                </motion.div>
+              ) : step === "identifier" ? (
                 <motion.form
                   key="register-identifier"
                   custom={direction}
@@ -767,42 +1233,6 @@ export default function RegisterForm({
                   exit="exit"
                   transition={{ type: "spring", stiffness: 300, damping: 32 }}
                 >
-                  {/* <div
-                    role="group"
-                    aria-label="Choose registration contact method"
-                    className="mb-5 grid grid-cols-2 rounded-xl bg-muted/70 p-1"
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={isEmail}
-                      onClick={() => switchIdentifierType("email")}
-                      className={cn(
-                        "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                        isEmail
-                          ? "bg-surface text-foreground shadow-sm"
-                          : "text-ink-soft hover:text-foreground",
-                      )}
-                    >
-                      <Envelope size={17} />
-                      Email
-                    </button>
-
-                    <button
-                      type="button"
-                      aria-pressed={!isEmail}
-                      onClick={() => switchIdentifierType("phone")}
-                      className={cn(
-                        "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                        !isEmail
-                          ? "bg-surface text-foreground shadow-sm"
-                          : "text-ink-soft hover:text-foreground",
-                      )}
-                    >
-                      <Phone size={17} />
-                      Phone
-                    </button>
-                  </div> */}
-
                   <div>
                     <Label
                       htmlFor="register-identifier"
@@ -847,7 +1277,8 @@ export default function RegisterForm({
                         }
                         className={cn(
                           "min-h-12 w-full rounded-xl border border-border bg-background py-3 pl-12 pr-4 text-sm text-foreground outline-none transition placeholder:text-ink-soft/60 focus:border-accent focus:ring-accent/10",
-                          error && "border-destructive focus:border-destructive",
+                          error &&
+                            "border-destructive focus:border-destructive",
                           identifier.length > 0 && "pr-10",
                         )}
                       />
@@ -900,6 +1331,18 @@ export default function RegisterForm({
                   <p className="mt-4 text-center text-xs leading-relaxed text-ink-soft">
                     One step closer to the start line.
                   </p>
+                  {isCorporate && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="lg"
+                      onClick={handleBackToQuestionnaire}
+                      className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-ink-soft transition hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-accent"
+                    >
+                      <ArrowLeft size={16} weight="bold" />
+                      Back to organisation questionnaire
+                    </Button>
+                  )}
                 </motion.form>
               ) : step === "otp" ? (
                 <motion.form
@@ -936,25 +1379,28 @@ export default function RegisterForm({
                     6-digit verification code
                   </label>
 
-                  <input
-                    id="register-otp"
-                    name="otp"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    pattern="[0-9]{6}"
-                    maxLength={6}
-                    autoFocus
-                    required
+                  <CodeSlots
+                    length={6}
                     value={otp}
+                    status="idle"
                     onChange={handleOtpChange}
-                    placeholder="••••••"
-                    aria-invalid={Boolean(error)}
-                    aria-describedby={error ? "otp-error" : "otp-hint"}
-                    className={cn(
-                      "min-h-14 w-full rounded-xl border border-border bg-background px-4 text-center font-mono text-2xl font-bold tracking-[0.6em] text-foreground outline-none transition placeholder:text-ink-soft/40 focus:border-accent focus:ring-accent/10 sm:text-3xl",
-                      error && "border-destructive focus:border-destructive",
-                    )}
+                    onComplete={handleOtpComplete}
+                    accentColor="var(--codeslots-accent)"
+                    inkColor="var(--codeslots-ink)"
+                    slotColor="var(--codeslots-slot)"
+                    digitColor="var(--codeslots-digit)"
+                    dangerColor="var(--codeslots-danger)"
+                    slotSize={64}
+                    gap={8}
+                    radius={12}
+                    bounce={0.2}
+                    settle={0.3}
+                    rise={8}
+                    cascade={20}
+                    mask={false}
+                    caret
+                    outcome="accept"
+                    disabled={isVerifyingOtp}
                   />
 
                   <p
@@ -969,7 +1415,9 @@ export default function RegisterForm({
                   </p>
 
                   <div className="mt-2 flex items-center justify-between text-xs">
-                    <span className="text-ink-soft">Didn&apos;t receive the code?</span>
+                    <span className="text-ink-soft">
+                      Didn&apos;t receive the code?
+                    </span>
                     <button
                       type="button"
                       onClick={handleResendOtp}
@@ -1009,8 +1457,7 @@ export default function RegisterForm({
                     Use a different {isEmail ? "email" : "phone number"}
                   </button>
                 </motion.form>
-              ) 
-              : (
+              ) : (
                 <motion.form
                   key="register-account"
                   custom={direction}
@@ -1061,10 +1508,7 @@ export default function RegisterForm({
                           <HelpCircleIcon size={14} />
                         </span>
                       </TooltipTrigger>
-                      <TooltipContent
-                        side="top"
-                        className="help-popover"
-                      >
+                      <TooltipContent side="top" className="help-popover">
                         <ul className="list-disc list-inside space-y-1 text-xs text-foreground">
                           <li>Minimum 4 characters</li>
                           <li>Maximum 150 characters</li>
@@ -1176,7 +1620,9 @@ export default function RegisterForm({
                     )}
                     <button
                       type="button"
-                      onClick={() => setIsPasswordVisible((visible) => !visible)}
+                      onClick={() =>
+                        setIsPasswordVisible((visible) => !visible)
+                      }
                       aria-label={
                         isPasswordVisible ? "Hide password" : "Show password"
                       }
@@ -1283,7 +1729,9 @@ export default function RegisterForm({
                     disabled={isCreatingAccount}
                     className="mt-4 min-h-12 w-full rounded-xl"
                   >
-                    {isCreatingAccount ? "Creating Account..." : "Create Account"}
+                    {isCreatingAccount
+                      ? "Creating Account..."
+                      : "Create Account"}
                     <ArrowRight size={18} weight="bold" />
                   </RainbowButton>
 

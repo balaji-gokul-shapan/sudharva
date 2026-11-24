@@ -16,7 +16,7 @@ const partnerCenterShowcase = {
   description:
     "Every great marathon is made possible by the power of partnership. Together with our sponsors and partners, we bring communities together, inspire healthier lifestyles, and create an unforgettable running experience.",
   centerLogo: {
-    src: "/favicon.svg",
+    src: "/icon.svg",
     alt: "Featured center partner",
   },
   leftLogos: [

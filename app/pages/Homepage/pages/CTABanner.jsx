@@ -1,6 +1,11 @@
+"use client";
+
 import { StripedPattern } from "@/components/animation/StripedPattern";
-import { ArrowRight02Icon, GoogleGeminiIcon } from "@animateicons/react/huge";
-import { HandshakeIcon } from "@animateicons/react/huge";
+import {
+  ArrowRight as ArrowRight02Icon,
+  Sparkle as GoogleGeminiIcon,
+  Handshake as HandshakeIcon,
+} from "@phosphor-icons/react";
 import {
   ScrollVelocityContainer,
   ScrollVelocityRow,
@@ -28,9 +33,9 @@ const CTABanner = () => {
           <span className="my-4 inline-flex items-center justify-center gap-2 rounded-full border border-border bg-[var(--color-surface)] px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-ink-soft shadow-sm">
             <AnimatedShinyText className="inline-flex items-center justify-center gap-1 px-0 py-0 transition ease-out hover:text-neutral-600 hover:duration-300 hover:dark:text-neutral-400">
               {/* <span>✨ Together in Every Stride</span> */}
-              <span className="flex items-center">
+              <span className="flex text-sm items-center mx-auto max-w-2xl">
                 <GoogleGeminiIcon
-                  className="size-8 shrink-0"
+                  className="size-4 shrink-0"
                   aria-hidden="true"
                 />
                 Together in Every Stride

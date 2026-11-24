@@ -15,6 +15,8 @@ export const metadata = createPageMetadata({
   path: "/",
 });
 
+export const instant = false;
+
 export default function Home() {
   return (
     <>

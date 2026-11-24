@@ -28,7 +28,14 @@ const storage =
 const persistConfig = {
   key: "root",
   storage,
-  whitelist: ["registrationDraft", "createRegistration", "loginUser"],
+  whitelist: [
+    "registrationDraft",
+    "createRegistration",
+    "loginUser",
+    "validateOrg",
+    "loginUserInfo",
+    "expoCart"
+  ],
 };
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);
@@ -43,6 +50,7 @@ export const makeStore = (preloadedState) => {
         immutableCheck: isDevelopment,
         serializableCheck: {
           ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
+          ignoredActionPaths: ["meta.arg.institute_id_image"],
         },
       }),
   });

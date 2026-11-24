@@ -28,6 +28,7 @@ import {
   selectCreateRegistrationRequestPayload,
 } from "@/store/slices/registration/createRegistrationSlice";
 import ReceiptPrinter from "@/components/animation/receipt-printer";
+import { selectLoginUserMetadata } from "@/store/slices/users/userLoginSlice";
 
 const baseFieldStyle = {
   width: "100%",
@@ -103,6 +104,28 @@ function RazorpayPopupContent() {
   );
   const registrationRequestPayloadFromStore = useAppSelector(
     selectCreateRegistrationRequestPayload,
+  );
+  const loginMetadata = useAppSelector(selectLoginUserMetadata);
+  const isInstituteUser = params.has("isInstituteUser")
+    ? params.get("isInstituteUser") === "1"
+    : Boolean(loginMetadata?.is_institute_user);
+  const isInstituteDiscountValid = params.has("instituteDiscountValid")
+    ? params.get("instituteDiscountValid") === "1"
+    : Boolean(loginMetadata?.is_promocode_discount_valid);
+  const instituteDiscount =
+    isInstituteUser && isInstituteDiscountValid
+      ? Math.max(
+          Number(
+            params.get("instituteDiscount") ??
+              loginMetadata?.promocode_discounted_amount,
+          ) || 0,
+          0,
+        )
+      : 0;
+  const instituteName = String(
+    params.get("instituteName") ||
+      loginMetadata?.institute?.institute_name ||
+      "",
   );
   const paymentConfirmation = useAppSelector(selectPaymentConfirmationResponse);
   // console.log(paymentConfirmation, "paymentConfirmation");
@@ -1101,6 +1124,8 @@ function RazorpayPopupContent() {
                   baseAmt={baseAmt}
                   totalAmount={totalAmount}
                   isPremiumMember={isPremiumMember}
+                  instituteDiscount={instituteDiscount}
+                  instituteName={instituteName}
                   className="mx-auto"
                   referenceCode={referenceCode}
                   hasOrderNotes={hasOrderNotes}

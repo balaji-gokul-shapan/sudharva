@@ -18,6 +18,7 @@ export const Field = ({
   required = true,
   readOnly = false,
   className,
+  inputClassName,
   ...inputProps
 }) => {
   const handleInputChange = (event) => {
@@ -68,6 +69,7 @@ export const Field = ({
             error && "border-destructive",
             readOnly &&
               "cursor-not-allowed border-dashed bg-muted/50 text-ink-soft focus:border-accent focus:ring-0",
+            inputClassName,
           )}
           {...inputProps}
         />

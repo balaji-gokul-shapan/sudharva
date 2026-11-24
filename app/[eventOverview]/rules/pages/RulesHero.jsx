@@ -1,7 +1,9 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
+import gsap from "gsap";
 import {
   ShieldCheckIcon,
   Clock01Icon,
@@ -189,21 +191,111 @@ function RuleCard({ section, index }) {
 
 export default function RulesHero() {
   const isReducedMotion = useReducedMotion();
+  const rootRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (isReducedMotion || !rootRef.current) return;
+
+    const context = gsap.context(() => {
+      gsap.to("[data-rules-orb='left']", {
+        x: 44,
+        y: -28,
+        duration: 8,
+        ease: "sine.inOut",
+        repeat: -1,
+        yoyo: true,
+      });
+
+      gsap.to("[data-rules-orb='right']", {
+        x: -36,
+        y: 24,
+        duration: 9,
+        ease: "sine.inOut",
+        repeat: -1,
+        yoyo: true,
+      });
+
+      gsap.to("[data-rules-course-ring]", {
+        rotation: 360,
+        duration: 30,
+        ease: "none",
+        repeat: -1,
+        transformOrigin: "center center",
+      });
+
+      gsap.to("[data-rules-page-path]", {
+        strokeDashoffset: -360,
+        duration: 14,
+        ease: "none",
+        repeat: -1,
+      });
+    }, rootRef);
+
+    return () => context.revert();
+  }, [isReducedMotion]);
 
   return (
-    <main className="relative min-h-screen overflow-x-clip bg-[var(--color-surface)] text-[var(--color-ink)]">
-      {/* Background glows */}
-      <div
-        className="pointer-events-none absolute inset-0 overflow-hidden"
+    <main ref={rootRef} className="relative isolate min-h-screen overflow-x-clip bg-[var(--color-surface)] text-[var(--color-ink)]">
+      <motion.div
         aria-hidden="true"
+        initial={isReducedMotion ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 1, ease: "easeOut" }}
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
-        <div className="absolute -left-40 -top-40 size-[500px] rounded-full bg-volunteer/5 blur-[120px]" />
-        <div className="absolute -right-60 top-1/3 size-[400px] rounded-full bg-health/5 blur-[100px]" />
-        <div className="absolute bottom-0 left-1/3 size-[360px] rounded-full bg-environment/5 blur-[100px]" />
-      </div>
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_18%,color-mix(in_srgb,var(--color-primary)_10%,transparent),transparent_28%),radial-gradient(circle_at_85%_48%,color-mix(in_srgb,var(--color-accent)_9%,transparent),transparent_30%)]" />
+        <motion.div
+          className="absolute inset-0 opacity-20"
+          animate={isReducedMotion ? undefined : { x: [0, 48, 0], y: [0, 24, 0] }}
+          transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
+          style={{
+            backgroundImage:
+              "linear-gradient(color-mix(in srgb, var(--color-primary) 18%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--color-primary) 18%, transparent) 1px, transparent 1px)",
+            backgroundSize: "52px 52px",
+            maskImage:
+              "linear-gradient(to right, transparent, black 15%, black 85%, transparent)",
+          }}
+        />
+        <svg
+          viewBox="0 0 1200 1600"
+          preserveAspectRatio="none"
+          className="absolute inset-0 h-full w-full opacity-25"
+        >
+          <path
+            data-rules-page-path
+            d="M-120 250 C140 50 230 480 440 300 S760 120 910 420 S1240 640 1340 380 M-100 1320 C170 1090 330 1480 560 1180 S900 900 1320 1120"
+            fill="none"
+            stroke="color-mix(in srgb, var(--color-accent) 58%, transparent)"
+            strokeWidth="2"
+            strokeDasharray="12 20"
+          />
+        </svg>
+        <div
+          data-rules-orb="left"
+          className="absolute -left-40 top-28 size-112 rounded-full bg-volunteer/6 blur-[110px]"
+        />
+        <div
+          data-rules-orb="right"
+          className="absolute -right-48 top-[42%] size-96 rounded-full bg-health/6 blur-[105px]"
+        />
+        <div className="absolute right-[6%] top-56 size-72 rounded-full border border-primary/15">
+          <div
+            data-rules-course-ring
+            className="absolute inset-7 rounded-full border border-dashed border-accent/30"
+          />
+          <div className="absolute inset-20 rounded-full border border-health/20" />
+        </div>
+        {!isReducedMotion && (
+          <motion.div
+            className="absolute inset-y-0 w-36 -skew-x-12 bg-linear-to-r from-transparent via-white/10 to-transparent blur-xl"
+            animate={{ x: ["-20vw", "120vw"] }}
+            transition={{ duration: 9, repeat: Infinity, repeatDelay: 3, ease: "easeInOut" }}
+          />
+        )}
+      </motion.div>
 
       {/* Hero */}
-      <section className="relative pb-16 pt-28 sm:pb-20 sm:pt-36">
+      <section className="relative z-10 pb-16 pt-28 sm:pb-20 sm:pt-36">
         <div className="container-page mx-auto max-w-4xl px-4 text-center">
           <Reveal preset="fade-up" delay={0}>
             <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--color-ink-soft)]">
@@ -247,7 +339,7 @@ export default function RulesHero() {
       </section>
 
       {/* Important notice */}
-      <div className="container-page mx-auto mb-12 max-w-5xl px-4">
+      <div className="container-page relative z-10 mx-auto mb-12 max-w-5xl px-4">
         <Reveal preset="fade-up" delay={0}>
           <div className="flex gap-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5 text-sm text-[var(--color-ink-soft)]">
             <ActivityIcon
@@ -269,7 +361,7 @@ export default function RulesHero() {
       </div>
 
       {/* Rules */}
-      <section className="container-page relative mx-auto max-w-7xl px-4 pb-20 sm:pb-24">
+      <section className="container-page relative z-10 mx-auto max-w-7xl px-4 pb-20 sm:pb-24">
         {/* Mobile stacked cards */}
         <div className="relative lg:hidden">
           <ScrollStack

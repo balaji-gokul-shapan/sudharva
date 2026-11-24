@@ -15,19 +15,24 @@ const PILLARS = [
   { label: "Education", dot: "bg-education" },
 ];
 
+const SUPPORT_LINKS = [
+  {label: "Privacy Policy", href: "/privacy-policy"},
+  {label: "Terms and Conditions", href: "/events/terms-and-conditions"},
+  {label: "Contact Us", href: "/contact"},
+]
+
 const Footer = () => {
   return (
     <footer className="mt-auto border-t border-border bg-[var(--color-surface)]">
       <div className="container-page px-4 py-12 sm:px-6 lg:px-8">
         {/* Columns: 1 (mobile) → 2 (sm) → 4 (lg) */}
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-          {/* Brand */}
-          <div className="sm:col-span-2 lg:col-span-1">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1fr_2.5fr] lg:gap-16">
+          <div className="flex flex-col items-start">
             <a href="#home" className="group inline-flex items-center gap-2">
               {/* <span className="h-6 w-2.5 -skew-x-12 rounded-xs bg-linear-to-b from-primary to-accent transition-transform group-hover:scale-y-110" />
-              <span className="font-serif text-2xl font-bold tracking-tight text-[var(--color-ink)]">
-                Sudharva
-              </span> */}
+                <span className="font-serif text-2xl font-bold tracking-tight text-[var(--color-ink)]">
+                  Sudharva
+                </span> */}
               <Image
                 src="/image/cta/logo.png"
                 alt="Sudharva Logo"
@@ -41,6 +46,8 @@ const Footer = () => {
             </p>
             <SocialIcons />
           </div>
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+          {/* Brand */}
 
           {/* Quick links */}
           <div>
@@ -59,7 +66,7 @@ const Footer = () => {
           </div>
 
           {/* Pillars */}
-          <div>
+          {/* <div>
             <h3 className="footer-heading">Our Pillars</h3>
             <ul className="mt-4 space-y-2.5">
               {PILLARS.map((pillar) => (
@@ -71,6 +78,19 @@ const Footer = () => {
                     />
                     {pillar.label}
                   </span>
+                </li>
+              ))}
+            </ul>
+          </div> */}
+
+          <div>
+            <h3 className="footer-heading">Support</h3>
+            <ul className="mt-4 space-y-2.5">
+              {SUPPORT_LINKS.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href} className="footer-link text-sm">
+                    {link.label}
+                  </a>
                 </li>
               ))}
             </ul>
@@ -94,6 +114,8 @@ const Footer = () => {
             </ul>
           </div>
         </div>
+        </div>
+
 
         {/* Bottom bar: stacked on mobile, row from sm up */}
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-border pt-6 text-xs text-[var(--color-ink-soft)] sm:flex-row">
@@ -101,7 +123,6 @@ const Footer = () => {
             © <CurrentYear /> Sudharva. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:justify-end">
-            
             <Link
               href="https://appatrust.com"
               target="_blank"

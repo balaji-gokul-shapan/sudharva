@@ -9,6 +9,7 @@ const Index = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isSessionReady, setIsSessionReady] = useState(false);
   const [identifier, setIdentifier] = useState("");
+  console.log(isAuthenticated, "RegisterForm");
 
   useEffect(() => {
     setIsAuthenticated(Boolean(window.localStorage.getItem("auth.accessToken")));

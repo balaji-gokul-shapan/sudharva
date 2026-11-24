@@ -1,10 +1,6 @@
 "use client";
 
-import { Building01Icon, UserIcon } from "@animateicons/react/huge";
-import { CorporateDetails } from "./CorporateDetails";
 import { IndividualDetails } from "./IndividualDetails";
-import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
 
 export const PersonalDetails = ({
   form,
@@ -21,13 +17,6 @@ export const PersonalDetails = ({
   districts,
   taluks,
 }) => {
-  const isCorporate = form.entryType === "corporate";
-
-  const selectType = (entryType) => {
-    if (form.entryType === entryType) return;
-    onChange("entryType", entryType);
-  };
-
   return (
     <div className="space-y-6">
       {/* <div
@@ -93,37 +82,21 @@ export const PersonalDetails = ({
           );
         })}
       </div> */}
-      {isCorporate ? (
-        <CorporateDetails
-          form={form}
-          errors={errors}
-          onChange={onChange}
-          hasCities={hasCities}
-          hasStates={hasStates}
-          hasDistricts={hasDistricts}
-          hasTaulks={hasTaulks}
-          cities={cities}
-          states={states}
-          districts={districts}
-          taluks={taluks}
-        />
-      ) : (
-        <IndividualDetails
-          form={form}
-          errors={errors}
-          onChange={onChange}
-          lockedIdentifierField={lockedIdentifierField}
-          age={age}
-          hasCities={hasCities}
-          hasStates={hasStates}
-          hasDistricts={hasDistricts}
-          hasTaulks={hasTaulks}
-          cities={cities}
-          states={states}
-          districts={districts}
-          taluks={taluks}
-        />
-      )}
+      <IndividualDetails
+        form={form}
+        errors={errors}
+        onChange={onChange}
+        lockedIdentifierField={lockedIdentifierField}
+        age={age}
+        hasCities={hasCities}
+        hasStates={hasStates}
+        hasDistricts={hasDistricts}
+        hasTaulks={hasTaulks}
+        cities={cities}
+        states={states}
+        districts={districts}
+        taluks={taluks}
+      />
     </div>
   );
 };
