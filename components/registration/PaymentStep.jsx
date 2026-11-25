@@ -56,19 +56,24 @@ export function findPromo(rawCode, promoCodes = []) {
   return promoCodes.find((promo) => promo.code === normalized) ?? null;
 }
 
+const roundToPaise = (amount) => Math.round((Number(amount) + Number.EPSILON) * 100) / 100;
+
 export function getPromoDiscount(promo, fee) {
   if (!promo) return 0;
 
   const raw =
     promo.type === "percent"
-      ? Math.round((fee * promo.value) / 100)
+      ? roundToPaise((fee * promo.value) / 100)
       : promo.value;
 
-  return Math.min(Math.max(raw, 0), fee);
+  return roundToPaise(Math.min(Math.max(raw, 0), fee));
 }
 
 const formatINR = (amount) =>
-  `₹${Math.max(0, Math.round(amount)).toLocaleString("en-IN")}`;
+  `₹${Math.max(0, Number(amount) || 0).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 
 const readCategoryLabel = (value) => {
   if (value === undefined || value === null) return "";
@@ -215,7 +220,7 @@ function AnimatedAmount({ value, className, pulseKey, colorful = false }) {
     const controls = animate(motionValue, value, {
       duration: 0.55,
       ease: "easeOut",
-      onUpdate: (latest) => setDisplay(Math.round(latest)),
+      onUpdate: (latest) => setDisplay(roundToPaise(latest)),
     });
 
     return () => controls.stop();
@@ -283,7 +288,7 @@ function PromoCodeCard({
   const message = isApplied
     ? promo?.message || promo?.label || "Coupon applied successfully."
     : error;
-  const bibPreview = String(bibNumber || "").trim() || "ELITE24";
+  const bibPreview = String(bibNumber || "").trim() || "12345";
   const normalizedBibNumber = String(bibNumber || "").trim();
   const [viewPromoTab, setViewPromoTab] = useState(Boolean(promo));
   const hintCutoffLength = Math.max(1, Number(bibHintMaxLength || 5));
@@ -1814,7 +1819,7 @@ console.log(organisationData,"organisationData");
           serverData?.finalAmount ??
           serverData?.payable_amount ??
           serverData?.payableAmount;
-        const normalizedDiscountAmount = toFiniteNumber(discountAmount);
+        const normalizedDiscountAmount = discountAmount;
 
         if (normalizedDiscountAmount !== null && normalizedDiscountAmount > 0) {
           return {

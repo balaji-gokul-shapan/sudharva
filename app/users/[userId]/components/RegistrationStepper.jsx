@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import StepperForm from "@/components/registration/StepperForm";
-
+import { AuroraText } from "@/components/animation/AuroraText";
 
 export default function RegistrationStepper() {
   const [identifier, setIdentifier] = useState("");
@@ -24,9 +24,7 @@ export default function RegistrationStepper() {
   }, []);
 
   return (
-    <div
-      className="fixed inset-0 z-50 overflow-hidden overscroll-contain p-4 sm:p-6"
-    >
+    <div className="fixed inset-0 z-50 overflow-hidden overscroll-contain p-4 sm:p-6">
       <div className="absolute inset-0 bg-background/70 backdrop-blur-sm" />
 
       <div className="relative z-10 mx-auto flex h-full w-full max-w-5xl items-center">
@@ -35,8 +33,11 @@ export default function RegistrationStepper() {
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
               Complete Registration
             </p>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-              Finish your marathon registration
+            <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-4xl">
+              Finish your{" "}
+              <AuroraText colors={["#FFD700", "#FF8C00", "#FF4D6D", "#9D4EDD"]}>
+                marathon registration
+              </AuroraText>
             </h1>
             <p className="mt-2 text-sm text-ink-soft">
               Your account is ready. Submit your runner details to unlock your
@@ -44,10 +45,11 @@ export default function RegistrationStepper() {
             </p>
           </div>
 
-          <div
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6"
-          >
-            <StepperForm identifier={identifier} setIdentifier={setIdentifier} />
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+            <StepperForm
+              identifier={identifier}
+              setIdentifier={setIdentifier}
+            />
           </div>
         </div>
       </div>

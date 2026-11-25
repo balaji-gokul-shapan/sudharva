@@ -79,9 +79,8 @@ export const buildRegistrationMilestones = (registration, eventDate) => {
     /confirm|verified|completed/.test(registrationStatus) ||
     paymentCompleted;
   const isBibAllocated =
-    Boolean(String(bibNumber).trim()) &&
+    Boolean(String(bibNumber).trim()) ||
     (bibStatus === undefined || bibStatus === null || toBoolean(bibStatus));
-
   const milestones = [
     {
       id: "account-created",

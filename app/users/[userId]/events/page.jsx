@@ -203,14 +203,18 @@ export default async function UserEventsPage({ params }) {
       registration?.order_notes?.coupon_discount,
       registration?.notes?.coupon_discount,
       registration?.coupon_discount_amount,
+      registration?.discount_amount,
       registration?.payment?.coupon_discount_amount,
+      registration?.payment?.discount_amount,
       "0.00",
     ),
     final_amount: pick(
       registration?.order_notes?.final_amount,
       registration?.notes?.final_amount,
+      registration?.final_amount,
       registration?.payable_amount,
       registration?.amount_payable,
+      registration?.payment?.final_amount,
       registration?.payment?.payable_amount,
       "0.00",
     ),
@@ -363,23 +367,45 @@ export default async function UserEventsPage({ params }) {
     registration?.paid_at,
     registration?.created_at,
   );
-
-  
+  const formattedPaymentAmount = new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(totalAmount);
 
   return (
     <EventRegistrationModule userId={userId} registration={registration}>
       {showReceipt ? (
-        <section className="flex flex-col gap-5 rounded-3xl border border-border bg-card p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-7">
+        <section className="flex h-full flex-col justify-between gap-8">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-accent">
+            <span className="inline-flex items-center gap-2 rounded-full border border-success/25 bg-success/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-success">
+              <span className="size-1.5 rounded-full bg-success" />
               Payment complete
-            </p>
-            <h2 className="mt-1 text-lg font-bold text-foreground">
+            </span>
+            <h2 className="mt-5 font-serif text-2xl font-bold text-foreground">
               Your receipt is ready
             </h2>
-            <p className="mt-1 text-sm text-ink-soft">
-              View the receipt in a secure dialog or download a copy.
+            <p className="mt-2 text-sm leading-6 text-ink-soft">
+              Your entry is confirmed. Open the secure receipt or download a copy for race day.
             </p>
+            <div className="mt-6 space-y-3 border-y border-border/80 py-5 text-xs text-ink-soft">
+              <p className="flex items-center justify-between gap-3">
+                <span>Receipt</span>
+                <strong className="max-w-40 truncate font-mono text-foreground">
+                  {receiptOrder}
+                </strong>
+              </p>
+              <p className="flex items-center justify-between gap-3">
+                <span>Amount paid</span>
+                <strong className="text-base text-foreground">
+                  {formattedPaymentAmount}
+                </strong>
+              </p>
+              <p className="flex items-center justify-between gap-3">
+                <span>Payment</span>
+                <strong className="text-success">Received</strong>
+              </p>
+            </div>
           </div>
 
           <ReceiptModal
