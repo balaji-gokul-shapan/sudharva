@@ -194,7 +194,7 @@ export default function EventCategoriesSection() {
                       className="absolute -top-2 -right-2 size-2 rounded-full shadow-[0_0_10px_var(--lane-color)]"
                       style={{ backgroundColor: `var(--lane-color)` }}
                     />
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-ink-soft)]">
+                    <span className="text-[12px] font-bold uppercase tracking-wider text-[var(--color-ink-soft)]">
                       {category.tag}
                     </span>
                   </div>
@@ -214,11 +214,11 @@ export default function EventCategoriesSection() {
                         startOnView
                         once
                         textColor={`var(--lane-color)` ?? "var(--primary)"}
-                        className="text-xl font-bold tracking-tight text-primary sm:text-2xl lg:text-3xl"
+                        className="text-xl font-bold tracking-tight text-primary sm:text-2xl lg:text-4xl"
                       />
                     </div>
 
-                    <span
+                    {/* <span
                       className={cn(
                         "inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider",
                         isActive
@@ -228,7 +228,7 @@ export default function EventCategoriesSection() {
                       style={{ "--lane-color": lane.color }}
                     >
                       {category.tag}
-                    </span>
+                    </span> */}
 
                     <p className="mt-3 text-sm leading-6 text-[var(--color-ink-soft)]">
                       {category.description}
@@ -244,10 +244,10 @@ export default function EventCategoriesSection() {
                           {category.Amount}
                         </LineShadowText> */}
                         {/* <span className="text-4xl font-bold text-[var(--lane-color)]">{category.Amount}</span> */}
-                        <span className="text-4xl font-bold text-(--lane-color)">
+                        <span className="text-4xl font-bold text-[var(--lane-color)]">
                           <LineShadowText
                             className="italic"
-                            shadowColor="hsl(0 0% 100%)"
+                            shadowColor="black"
                           >
                             {category.Amount}
                           </LineShadowText>

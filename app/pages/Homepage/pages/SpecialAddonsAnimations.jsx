@@ -4,7 +4,11 @@ import { useState } from "react";
 
 import { cn } from "@/lib/utils";
 import { AnimatedShinyText } from "@/components/animation/AnimatedShinyText";
-import { ArrowRight02Icon, GoogleGeminiIcon, HeartIcon } from "@animateicons/react/huge";
+import {
+  ArrowRight as ArrowRight02Icon,
+  Sparkle as GoogleGeminiIcon,
+  Heart as HeartIcon,
+} from "@phosphor-icons/react";
 import { AuroraText } from "@/components/animation/AuroraText";
 import { ShineBorder } from "@/components/animation/shine-border";
 import { MarathonPassTicket } from "@/components/animation/MarathonPassTicket";
@@ -27,8 +31,8 @@ export function AddonsPill() {
       <Float distance={5} duration={3.5}>
         <span className="inline-flex items-center gap-2 rounded-full border border-border bg-[var(--color-surface)] px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--color-ink-soft)] shadow-sm">
           <AnimatedShinyText className="inline-flex items-center justify-center gap-1 px-0 py-0 transition ease-out hover:text-neutral-600 hover:duration-300 hover:dark:text-neutral-400">
-            <span className="flex items-center">
-              <GoogleGeminiIcon className="size-8 shrink-0" aria-hidden="true" />
+            <span className="flex text-sm items-center">
+              <GoogleGeminiIcon className="size-4 shrink-0" aria-hidden="true" />
               EXCLUSIVE RUNNER BENEFIT
             </span>
             {/* <ArrowRight02Icon className="size-3 shrink-0 transition-transform duration-300 ease-in-out group-hover:translate-x-0.5" /> */}

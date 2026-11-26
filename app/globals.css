@@ -64,8 +64,19 @@
 
   /* ---- Semantic ---- */
   --color-success: var(--brand-success);
+  --color-success-foreground: var(--success-foreground);
   --color-warning: var(--brand-warning);
   --color-danger: var(--brand-danger);
+
+  /* ---- Prizes and awards ---- */
+  --color-prize-gold: var(--prize-gold);
+  --color-prize-gold-deep: var(--prize-gold-deep);
+  --color-prize-silver: var(--prize-silver);
+  --color-prize-silver-deep: var(--prize-silver-deep);
+  --color-prize-bronze: var(--prize-bronze);
+  --color-prize-bronze-deep: var(--prize-bronze-deep);
+  --color-prize-total: var(--prize-total);
+  --color-prize-total-deep: var(--prize-total-deep);
 
   --color-1: hsl(0 100% 63%);
   --color-2: hsl(270 100% 63%);
@@ -200,8 +211,18 @@
   --brand-donate-leaf: #4b7b3e;
 
   --brand-success: #16794b;
+  --success-foreground: #ffffff;
   --brand-warning: #b8722a;
   --brand-danger: #c81040;
+
+  --prize-gold: #f6b512;
+  --prize-gold-deep: #c98900;
+  --prize-silver: #afc2d3;
+  --prize-silver-deep: #6b7f92;
+  --prize-bronze: #df8a4a;
+  --prize-bronze-deep: #9a4d25;
+  --prize-total: #1ea7ff;
+  --prize-total-deep: #004e94;
 
   --brand-shadow-sm: 0 1px 2px rgb(0 93 170 / 0.06);
   --brand-shadow-md: 0 8px 20px -8px rgb(0 93 170 / 0.18);
@@ -243,6 +264,13 @@
 
   --accent: #ed174f;
   --accent-foreground: #ffffff;
+
+  /* CodeSlots palette (theme-linked) */
+  --codeslots-accent: var(--foreground);
+  --codeslots-ink: var(--brand-donate-ink);
+  --codeslots-slot: var(--background);
+  --codeslots-digit: var(--card);
+  --codeslots-danger: var(--destructive);
 
   /* ---- Shimmer button ---- */
   --shimmer-button-background: var(--primary);
@@ -402,8 +430,18 @@
   --brand-donate-leaf: #8fc77d;
 
   --brand-success: #65d6a0;
+  --success-foreground: #07121c;
   --brand-warning: #e4ab69;
   --brand-danger: #ff7a94;
+
+  --prize-gold: #ffd166;
+  --prize-gold-deep: #c98900;
+  --prize-silver: #d2dee8;
+  --prize-silver-deep: #8fa3b5;
+  --prize-bronze: #f0a66c;
+  --prize-bronze-deep: #b65f32;
+  --prize-total: #64c8ff;
+  --prize-total-deep: #0a6fbb;
 
   --brand-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
   --brand-shadow-md: 0 8px 20px -8px rgb(0 0 0 / 0.45);
@@ -449,6 +487,13 @@
 
   --accent: #ff6688;
   --accent-foreground: #07121c;
+
+  /* CodeSlots palette (theme-linked) */
+  --codeslots-accent: var(--foreground);
+  --codeslots-ink: var(--foreground);
+  --codeslots-slot: var(--card);
+  --codeslots-digit: var(--background);
+  --codeslots-danger: var(--destructive);
 
   /* ---- Shimmer button ---- */
   --shimmer-button-background: var(--primary);
@@ -907,26 +952,26 @@
   }
 
   .prize-ribbon--gold {
-    --prize-ribbon-from: #c98900;
-    --prize-ribbon-to: #f6b512;
+    --prize-ribbon-from: var(--prize-gold-deep);
+    --prize-ribbon-to: var(--prize-gold);
     --prize-ribbon-text: #201607;
   }
 
   .prize-ribbon--silver {
-    --prize-ribbon-from: #6b7f92;
-    --prize-ribbon-to: #afc2d3;
+    --prize-ribbon-from: var(--prize-silver-deep);
+    --prize-ribbon-to: var(--prize-silver);
     --prize-ribbon-text: #0f1c2a;
   }
 
   .prize-ribbon--bronze {
-    --prize-ribbon-from: #9a4d25;
-    --prize-ribbon-to: #df8a4a;
+    --prize-ribbon-from: var(--prize-bronze-deep);
+    --prize-ribbon-to: var(--prize-bronze);
     --prize-ribbon-text: #fff8f3;
   }
 
   .prize-ribbon--total {
-    --prize-ribbon-from: #004e94;
-    --prize-ribbon-to: #1ea7ff;
+    --prize-ribbon-from: var(--prize-total-deep);
+    --prize-ribbon-to: var(--prize-total);
     --prize-ribbon-text: #ffffff;
   }
 
@@ -1027,6 +1072,7 @@
    EVENTS HERO
    ============================================================ */
 .events-word,
+.register-headline,
 .hero-word {
   text-box-trim: trim-end;
 }
@@ -3540,6 +3586,61 @@ button {
 
 .help-trigger {
   @apply cursor-help text-ink-soft opacity-70 hover:opacity-100 transition-opacity;
+}
+
+/* =========================================
+   ORGANISATION QUESTIONNAIRE
+   ========================================= */
+.org-questionnaire {
+  @apply mt-3 gap-4;
+}
+
+.org-questionnaire-progress {
+  @apply text-xs font-semibold text-ink-soft;
+}
+
+.org-questionnaire-item {
+  @apply rounded-2xl border border-border bg-background/70 p-4 shadow-sm;
+}
+
+.org-questionnaire-title {
+  @apply text-sm font-bold text-foreground;
+}
+
+.org-questionnaire-description {
+  @apply text-xs leading-relaxed text-ink-soft;
+}
+
+.org-questionnaire-choices {
+  @apply mt-0 gap-2;
+}
+
+.org-questionnaire-choice {
+  @apply rounded-xl border-border bg-surface/60 hover:bg-muted/70;
+}
+
+.org-questionnaire-choice-description {
+  @apply text-ink-soft;
+}
+
+.org-questionnaire-input {
+  @apply rounded-xl border-border bg-background text-foreground placeholder:text-ink-soft/70;
+}
+
+.org-questionnaire-error {
+  @apply text-xs font-medium text-destructive;
+}
+
+.org-questionnaire-back {
+  @apply mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-white transition hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-accent;
+}
+
+.org-questionnaire-actions {
+  @apply mt-3;
+}
+
+.org-questionnaire-nav {
+  @apply rounded-xl border-border text-ink;
 }
 
 /* ============================================================

@@ -5,6 +5,8 @@ import {
   Flag01Icon,
   Rocket01Icon,
 } from "@animateicons/react/huge";
+import RaceCountdown from "../components/RaceCountdown";
+import EventRegistrationTabs from "./EventRegistrationTabs";
 
 const MISSING = "Not available";
 
@@ -20,13 +22,19 @@ const pick = (...values) => {
 
 const getStatusTone = (status) => {
   const normalized = String(status || "").toLowerCase();
-  if (normalized.includes("confirm") || normalized.includes("success")) {
-    return "border-success/35 bg-success/12 text-success";
+  console.log(normalized, "normalized");
+
+  if (
+    normalized.includes("confirm") ||
+    normalized.includes("success") ||
+    normalized.includes("completed")
+  ) {
+    return "border-success/30 bg-success/10 text-success";
   }
   if (normalized.includes("pending") || normalized.includes("hold")) {
-    return "border-warning/35 bg-warning/12 text-warning";
+    return "border-warning/30 bg-warning/10 text-warning";
   }
-  return "border-primary/30 bg-primary/10 text-primary";
+  return "border-primary/20 bg-primary/5 text-primary";
 };
 
 const formatStatus = (status) => {
@@ -38,14 +46,18 @@ const formatStatus = (status) => {
 };
 
 const EventDetail = ({ icon, label, value, action }) => (
-  <article className="rounded-xl border border-border bg-muted/40 p-4">
+  <article className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-sm transition-colors hover:border-accent/30 sm:p-5">
     <div className="flex items-start gap-3">
-      <span className="mt-0.5 rounded-lg bg-accent/10 p-2 text-accent">
+      <span className="mt-0.5 rounded-xl border border-accent/10 bg-accent/5 p-2.5 text-accent">
         {icon}
       </span>
-      <div>
-        <p className="text-xs text-ink-soft">{label}</p>
-        <p className="mt-1 font-semibold text-foreground">{value}</p>
+      <div className="min-w-0">
+        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-accent">
+          {label}
+        </p>
+        <p className="mt-1 break-words font-semibold text-foreground">
+          {value}
+        </p>
         {action}
       </div>
     </div>
@@ -55,30 +67,40 @@ const EventDetail = ({ icon, label, value, action }) => (
 export default function EventRegistrationModule({
   userId = "",
   registration = null,
+  children,
 }) {
   const encodedUserId = encodeURIComponent(userId);
 
   if (!registration) {
     return (
-      <section className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-7">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-primary/12 blur-3xl" />
+      <section className="relative isolate overflow-hidden rounded-[2rem] border border-border bg-card p-6 text-card-foreground shadow-xl shadow-primary/10 sm:p-9">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-20 -top-24 -z-10 size-64 rounded-full border border-dashed border-primary/15"
+        />
         <div className="relative max-w-2xl">
-          <h1 className="text-2xl font-bold text-foreground">My Events</h1>
-          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+          <span className="inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-accent">
+            <Calendar01Icon size={14} />
+            Runner event pass
+          </span>
+          <h1 className="mt-5 font-serif text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            Your next starting line is waiting.
+          </h1>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-soft sm:text-base">
             We could not find a completed event registration in this session.
-            You can continue registration from your dashboard or refresh after
-            signing in again.
+            Continue your registration or review your runner profile to get
+            ready for race day.
           </p>
-          <div className="mt-5 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href={userId ? `/users/${encodedUserId}` : "/users"}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-foreground transition hover:brightness-105"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/15 transition hover:-translate-y-0.5 hover:brightness-105"
             >
-              Go to dashboard
+              Go to dashboard <Rocket01Icon size={16} />
             </Link>
             <Link
               href={userId ? `/users/${encodedUserId}/profile` : "/users"}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:border-accent/50 hover:bg-accent/5"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:border-accent/40 hover:bg-accent/5"
             >
               Review profile
             </Link>
@@ -156,43 +178,87 @@ export default function EventRegistrationModule({
   const isPaymentCompleted = hasRegistration && !isPendingPayment;
 
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-7">
-      <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-primary/12 blur-3xl" />
-      <div className="pointer-events-none absolute -left-14 bottom-8 h-40 w-40 rounded-full bg-accent/10 blur-3xl" />
+    <EventRegistrationTabs>
+      <section className="relative isolate overflow-hidden rounded-[2rem] border border-border bg-card p-5 text-card-foreground shadow-2xl shadow-accent/10 sm:p-8 lg:p-9">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-28 -z-10 size-80 rounded-full border border-primary/10"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-16 -z-10 size-56 rounded-full border border-dashed border-primary/10"
+        />
+        <div
+          className="pointer-events-none absolute -bottom-28 left-1/4 -z-10 size-72 rounded-full bg-primary/20 blur-3xl"
+          aria-hidden="true"
+        />
 
-      <div className="relative">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">My Events</h1>
-            <p className="mt-2 text-sm text-ink-soft">
-              Your race snapshot with confirmed registration details.
-            </p>
+        <div className="relative">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+              <Rocket01Icon size={14} />
+              Your race pass
+            </span>
+            <span
+              className={`rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] ${getStatusTone(status)}`}
+            >
+              {status}
+            </span>
           </div>
-          <span
-            className={`rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.13em] ${getStatusTone(status)}`}
-          >
-            {status}
+
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(340px,1.1fr)] lg:items-center lg:gap-8">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+                Sudharva Marathon · 2027
+              </p>
+              <h1 className="mt-3 break-words font-serif text-3xl font-bold tracking-tight text-primary sm:text-4xl lg:text-5xl">
+                {eventName}
+              </h1>
+              <p className="mt-3 text-sm text-ink-soft">
+                Your race snapshot, registration details, and everything you
+                need before race day.
+              </p>
+
+              <div className="mt-6 inline-flex items-center gap-3 rounded-2xl border border-border bg-background px-4 py-3">
+                <span className="rounded-xl bg-primary/10 p-2 text-primary">
+                  <CheckListIcon size={19} />
+                </span>
+                <span>
+                  <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-ink-soft">
+                    Your category
+                  </span>
+                  <span className="mt-0.5 block text-sm font-bold text-foreground">
+                    {category}
+                  </span>
+                </span>
+              </div>
+            </div>
+
+            {/* <RaceCountdown /> */}
+          </div>
+        </div>
+      </section>
+
+      <section className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-7">
+        <div className="mb-5 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">
+              Registration details
+            </p>
+            <h2 className="mt-1 text-xl font-bold tracking-tight text-foreground">
+              Your event essentials
+            </h2>
+          </div>
+          <span className="hidden text-xs font-medium text-ink-soft sm:block">
+            Keep these handy on race day
           </span>
         </div>
 
-        <div className="mt-6 rounded-2xl border border-border/80 bg-linear-to-br from-background via-background to-primary/5 p-5 sm:p-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
-            Event Spotlight
-          </p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground">
-            {eventName}
-          </h2>
-          <p className="mt-1 text-sm text-ink-soft">
-            Category:{" "}
-            <span className="font-semibold text-foreground">{category}</span>
-          </p>
-        </div>
-
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <EventDetail
             icon={<Calendar01Icon size={18} />}
-            label="Event Name"
-            value={eventName}
+            label="Race day"
+            value="Sunday, 24 January 2027"
           />
           <EventDetail
             icon={<CheckListIcon size={18} />}
@@ -201,38 +267,41 @@ export default function EventRegistrationModule({
           />
           <EventDetail
             icon={<Flag01Icon size={18} />}
-            label="Place"
+            label="Venue"
             value={place}
             action={
               <Link
                 href="https://www.google.com/maps/place/ajeya+Stadium,/data=!4m2!3m1!1s0x3a52627fc6dca50d:0xad76da86c69d66ca?sa=X&ved=1t:242&ictx=111"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs text-accent hover:underline"
+                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
               >
-                view on map
+                View on map <Flag01Icon size={13} />
               </Link>
             }
           />
           <EventDetail
             icon={<CheckListIcon size={18} />}
-            label="T-shirt Size"
+            label="T-shirt size"
             value={tshirtSize}
           />
         </div>
 
         {isPaymentCompleted && participantReference !== MISSING ? (
-          <div className="mt-4 rounded-xl border border-border bg-background/70 p-4">
+          <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-dashed border-primary/30 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div className="flex items-center gap-2 text-ink-soft">
               <Rocket01Icon size={17} />
-              <p className="text-xs">Participant Reference</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.15em]">
+                Participant reference
+              </p>
             </div>
-            <p className="mt-2 text-sm font-semibold tracking-wide text-foreground">
+            <p className="break-all font-mono text-sm font-bold tracking-wide text-primary">
               {participantReference}
             </p>
           </div>
         ) : null}
-      </div>
-    </section>
+      </section>
+      {children}
+    </EventRegistrationTabs>
   );
 }

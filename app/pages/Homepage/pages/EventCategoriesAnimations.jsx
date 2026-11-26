@@ -12,7 +12,7 @@ import { SpinningText } from "@/components/animation/spinning-text";
 import { Reveal, Stagger, StaggerItem } from "@/components/animation/Reveal";
 import { GsParallax } from "@/components/animation/GsScroll";
 import { NumberTicker } from "@/components/animation/NumberTicker";
-import { Loading02Icon } from "@animateicons/react/huge";
+import { CircleNotch as Loading02Icon } from "@phosphor-icons/react";
 import { ShineBorder } from "@/components/animation/shine-border";
 
 const CATEGORY_META = {

@@ -31,12 +31,13 @@ const Hero = () => {
         aria-hidden="true"
       >
         <Image
-          src="/image/cta/hero-banner.png"
+          src="/image/cta/hero-banner.webp"
           alt=""
           fill
           priority
+          fetchPriority="high"
           sizes="100vw"
-          quality={90}
+          quality={85}
           className="scale-[1.2] object-cover object-[10%_5%]"
         />
       </GsParallax>
@@ -48,7 +49,7 @@ const Hero = () => {
       />
 
       {/* 4. Main hero content */}
-      <div className="container-page relative z-10 flex min-h-screen w-full flex-1 flex-col justify-center py-8 sm:min-h-0 sm:py-10 lg:py-12">
+      <div className="container-page relative z-10 flex min-h-screen w-full flex-1 flex-col justify-center py-8 sm:min-h-0 sm:py-24 lg:py-12">
         <div className="mx-auto w-full max-w-5xl text-center sm:text-left">
           <HeroBadge />
 

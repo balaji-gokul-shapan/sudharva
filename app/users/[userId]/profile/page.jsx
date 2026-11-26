@@ -5,6 +5,7 @@ import HealthSnapshotCard from "./components/HealthSnapshotCard";
 import SafetyReachabilityCard from "./components/SafetyReachabilityCard";
 import BloodGroupValue from "./components/BloodGroupValue";
 import PersonalDetailsCard from "./components/personalDetailsCard";
+import InstituteProfileCard from "./components/InstituteProfileCard";
 import {
   Crown,
   Ruler,
@@ -185,7 +186,7 @@ const toBoolean = (...values) => {
   return false;
 };
 
-const getPrimaryRegistrationRecord = (payload) => {
+export const getPrimaryRegistrationRecord = (payload) => {
   if (!payload) return null;
 
   const mergeParentRunner = (record, parentRunner) => {
@@ -399,7 +400,6 @@ async function ProfileContent({ params }) {
     "secondary_mobile",
     "secondary_mobile_number",
   ]);
-  console.log(alternateMobile, "alternateMobile");
   
 
   const categoryRaw = getValue(registration, [
@@ -418,14 +418,18 @@ async function ProfileContent({ params }) {
       ["bib_number", "premium_bib_number"],
       getValue(registration?.bib, ["bib_number"], ""),
     ) || MISSING;
-  const isPremiumMember =
-    toBoolean(
-      registration?.premium_bib_number_status,
-      registration?.bib?.premium_bib_number_status,
-      registration?.order_notes?.is_premium,
-      registration?.notes?.is_premium,
-    ) || premiumBibNumber !== MISSING;
-
+  const premiumStatusValues = [
+    registration?.premium_bib_number_status,
+    registration?.bib?.premium_bib_number_status,
+    registration?.order_notes?.is_premium,
+    registration?.notes?.is_premium,
+  ];
+  const hasPremiumStatus = premiumStatusValues.some(
+    (value) => value !== undefined && value !== null && value !== "",
+  );
+  const isPremiumMember = hasPremiumStatus
+    ? toBoolean(...premiumStatusValues)
+    : premiumBibNumber !== MISSING;
 
   const paymentStatus = String(
     getValue(
@@ -441,8 +445,7 @@ async function ProfileContent({ params }) {
   const isPendingPayment =
     hasRegistration && paymentStatus === "pending_payment";
   const isPaymentPaid = hasRegistration && !isPendingPayment;
-  console.log(isPaymentPaid, isPremiumMember, "dsdsdsdsd");
-  
+
   const city =
     details?.resident_city ||
     details?.city ||
@@ -487,7 +490,6 @@ async function ProfileContent({ params }) {
     "blood_group_id",
     "bloodGroup",
   ]);
-  
 
   const cardiacCondition = asHealthFlag(
     getRegistrationValue(registration, ["cardiac_condition"], null),
@@ -702,6 +704,8 @@ async function ProfileContent({ params }) {
             </div>
           </div>
         </section>
+
+        <InstituteProfileCard />
 
         {(isPremiumMember && isPaymentPaid) ? (
           <section className="relative overflow-hidden rounded-[1.7rem] border border-amber-400/35 bg-linear-to-br from-amber-100/55 via-background to-amber-50/40 p-5 shadow-[0_18px_46px_-30px_rgba(161,98,7,0.45)]">

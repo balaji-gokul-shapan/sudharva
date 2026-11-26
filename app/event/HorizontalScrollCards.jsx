@@ -1,9 +1,10 @@
-
 "use client";
 
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { AuroraText } from "@/components/animation/AuroraText";
+import { DiaTextReveal } from "@/components/animation/diaText";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -21,9 +22,7 @@ export default function HorizontalScrollCards() {
 
     const ctx = gsap.context(() => {
       const wrapper = section.querySelector(".wrapper");
-      const items = gsap.utils.toArray(
-        section.querySelectorAll(".item")
-      );
+      const items = gsap.utils.toArray(section.querySelectorAll(".item"));
 
       if (!wrapper || items.length < 2) return;
 
@@ -63,7 +62,7 @@ export default function HorizontalScrollCards() {
               end: "left 45%",
               scrub: true,
             },
-          }
+          },
         );
       });
     }, section);
@@ -135,15 +134,26 @@ export default function HorizontalScrollCards() {
 
             <h2 className="max-w-2xl text-4xl font-black uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl">
               More Than
-              <span className="block text-accent">
-                A Run.
-              </span>
+              <DiaTextReveal
+                text={"A RUN"}
+                colors={[
+                  "var(--brand-volunteer)",
+                  "var(--brand-health)",
+                  "var(--brand-environment)",
+                  "var(--brand-education)",
+                ]}
+                duration={1.2}
+                startOnView
+                once
+                textColor={`var(--accent)` ?? "var(--accent)"}
+                className="text-xl block font-bold tracking-tight sm:text-6xl lg:text-7xl"
+              />{" "}
             </h2>
           </div>
 
           <p className="hidden max-w-xs text-sm leading-6 text-(--hc-text-soft) md:block">
-            Scroll to discover the movement, the mission, and
-            the people behind every stride.
+            Scroll to discover the movement, the mission, and the people behind
+            every stride.
           </p>
         </div>
 
@@ -202,9 +212,7 @@ export default function HorizontalScrollCards() {
 
           <div className="h-px w-20 bg-accent/70" />
 
-          <span className="text-xs text-(--hc-text-faint)">
-            01 - 04
-          </span>
+          <span className="text-xs text-(--hc-text-faint)">01 - 04</span>
         </div>
       </div>
     </section>

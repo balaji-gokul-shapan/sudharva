@@ -1,6 +1,7 @@
 ﻿"use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { IndividualDetails } from "./IndividualDetails";
+import { CorporateDetails } from "./CorporateDetails";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
@@ -40,7 +41,14 @@ import PaymentStep from "@/components/registration/PaymentStep";
 import { cn } from "@/lib/utils";
 import { calculateAge } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { HeartIcon } from "@animateicons/react/huge";
+import {
+  Compass01Icon,
+  CreditCardIcon,
+  HeartIcon,
+  LayoutListIcon,
+  PassportValidIcon,
+  UserCircleIcon,
+} from "@animateicons/react/huge";
 import { PersonalDetails } from "./RegistrationStep";
 import { HealthDeclaration } from "./HealthDeclaration";
 import { EventDetails } from "./EventDetails";
@@ -64,39 +72,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-const STEPS = [
-  {
-    label: "Your details",
-    description: "Tell us who is taking part",
-    icon: User,
-  },
-  {
-    label: "Race & gear",
-    description: "Find your pace, pick your race, gear up",
-    icon: MapPin,
-  },
-  {
-    label: "Run Safe, Run Strong",
-    description: "Your well-being comes first, always!",
-    icon: HeartIcon,
-  },
-  // {
-  //   label: "Exclusive Gifts",
-  //   description: "Discover your race-day gifts and rewards",
-  //   icon: Gift,
-  // },
-  {
-    label: "Complete Your Entry",
-    description: "Check everything before finishing,  Your race journey awaits",
-    icon: SealCheck,
-  },
-  {
-    label: "Ready, Set, Pay",
-    description: "Check your fee & payment status",
-    icon: CreditCard,
-  },
-];
+import { selectValidateOrgState } from "@/store/slices/organisation/ValidateOrgSlice";
+import { extractApiErrorMessage } from "@/store/utils/apiError";
+import {
+  selectLoginUserInfo,
+  selectLoginUserMetadata,
+} from "@/store/slices/users/userLoginSlice";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const DELIVERY_FIELDS = [
   "delivery_address_line1",
@@ -152,9 +134,9 @@ const STEP_FIELDS = {
     ],
     [],
     [],
+    [],
   ],
   corporate: [
-    ["companyName", "contactName", "workEmail", "companyPhone", "teamSize"],
     [
       "runner_category_id",
       "tshirt_size_id",
@@ -176,6 +158,7 @@ const STEP_FIELDS = {
       "event_communication_consent",
       "anonymized_impact_reporting_consent",
     ],
+    ["institute_register_number", "institute_id_image"],
     [],
     [],
   ],
@@ -324,7 +307,7 @@ function mapRegistrationToForm(registerData, identifier) {
   };
 }
 
-function createInitialForm(identifier, getRegistrationType, registerData) {
+function createInitialForm(identifier, getRegistrationType, registerData, isCorporate) {
   const mappedRegistrationData = mapRegistrationToForm(
     registerData,
     identifier,
@@ -337,20 +320,22 @@ function createInitialForm(identifier, getRegistrationType, registerData) {
   const registrationTypes = Array.isArray(getRegistrationType)
     ? getRegistrationType
     : [];
-  const individualTypeId =
+  const entryType = isCorporate ? "corporate" : "individual";
+  const registrationTypeId =
     registrationTypes.find(
-      (item) => String(item?.value || "").toLowerCase() === "individual",
-    )?.id ?? REGISTRATION_TYPE_IDS.individual;
+      (item) => String(item?.value || "").toLowerCase() === entryType,
+    )?.id ?? REGISTRATION_TYPE_IDS[entryType];
 
   return {
-    entryType: "individual",
-    registration_type_id: individualTypeId,
-
+    entryType,
+    registration_type_id: registrationTypeId,
     first_name: "",
     // email: isEmail ? identifier : "",
     mobile_number: isEmail ? "" : identifier || "",
     alternate_mobile_number: "",
     date_of_birth: "",
+    institute_register_number: "",
+    institute_id_image: "",
     // age: "",
     gender: "",
     height: "",
@@ -452,6 +437,15 @@ function validateField(name, value) {
       return trimmedValue ? "" : "Please enter your residential address.";
     case "resident_address_line2":
       return "";
+    case "institute_register_number":
+      return trimmedValue ? "" : "Please enter your corporate ID card number.";
+    case "institute_id_image": {
+      const hasImage =
+        typeof File !== "undefined" && value instanceof File
+          ? value.size > 0
+          : false;
+      return hasImage ? "" : "Please upload your corporate ID card image.";
+    }
     case "resident_city":
       return trimmedValue ? "" : "Please enter your city.";
     case "resident_state":
@@ -590,16 +584,57 @@ function normalizePhoneForApi(value) {
   return digits ? `+${digits}` : "";
 }
 
-function StepProgress({ activeIndex, onSelect }) {
+function getSteps(isOrganisation) {
+  return [
+    {
+      label: "Your details",
+      description: "Tell us who is taking part",
+      icon: UserCircleIcon,
+    },
+    {
+      label: "Race & gear",
+      description: "Find your pace, pick your race, gear up",
+      icon: Compass01Icon,
+    },
+    {
+      label: "Run Safe, Run Strong",
+      description: "Your well-being comes first, always!",
+      icon: HeartIcon,
+    },
+    ...(isOrganisation
+      ? [
+          {
+            label: "Corporate Details",
+            description: "Provide your corporate information",
+            icon: PassportValidIcon,
+          },
+        ]
+      : []),
+    {
+      label: "Complete Your Entry",
+      description:
+        "Check everything before finishing,  Your race journey awaits",
+      icon: LayoutListIcon,
+    },
+    {
+      label: "Ready, Set, Pay",
+      description: "Check your fee & payment status",
+      icon: CreditCardIcon,
+    },
+  ];
+}
+
+function StepProgress({ activeIndex, onSelect, isOrganisation }) {
+  
+  const STEPS = getSteps(isOrganisation);
   const progressPercent =
     STEPS.length > 1 ? (activeIndex / (STEPS.length - 1)) * 100 : 0;
-
   return (
     <nav aria-label="Registration progress" className="relative w-full">
-      <div className="sm:hidden rounded-2xl border border-border/60 bg-background/80 p-3 shadow-sm backdrop-blur-sm">
+      <div className="rounded-2xl border border-border/60 bg-background/80 p-3 shadow-sm backdrop-blur-sm sm:hidden">
         <div className="relative px-1">
           <div
-            className="absolute left-4 right-4 top-4 h-px bg-border/60"
+            className="absolute left-4 right-4 top-4 h-px bg-gradient-to-r from-success/50 via-accent/40 to-border/60"
             aria-hidden="true"
           />
           <ol className="relative flex items-center justify-between gap-1">
@@ -608,20 +643,25 @@ function StepProgress({ activeIndex, onSelect }) {
               const complete = index < activeIndex;
               const active = index === activeIndex;
               const canVisit = index <= activeIndex;
-
               return (
-                <li key={`mobile-${step.label}`} className="flex min-w-0 flex-1 justify-center">
+                <li
+                  key={`mobile-${step.label}`}
+                  className="flex min-w-0 flex-1 justify-center"
+                >
                   <button
                     type="button"
                     onClick={() => canVisit && onSelect(index)}
                     disabled={!canVisit}
                     aria-current={active ? "step" : undefined}
                     className={cn(
-                      "relative z-10 grid h-9 w-9 place-items-center rounded-full border text-[10px] font-bold outline-none transition-all duration-300",
+                      "relative z-10 grid h-9 w-9 place-items-center rounded-2xl border text-[10px] font-bold outline-none transition-all duration-300",
                       active &&
-                        "scale-110 border-accent bg-accent text-accent-foreground shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent)_20%,transparent)]",
-                      complete && "border-success bg-success text-success-foreground",
-                      !active && !complete && "border-border bg-background text-ink-soft",
+                        "scale-110 border-accent bg-accent text-accent-foreground shadow-[0_8px_20px_color-mix(in_srgb,var(--accent)_25%,transparent)]",
+                      complete &&
+                        "border-success bg-success text-success-foreground",
+                      !active &&
+                        !complete &&
+                        "border-border bg-background text-ink-soft",
                       !canVisit && "opacity-60",
                     )}
                   >
@@ -650,16 +690,24 @@ function StepProgress({ activeIndex, onSelect }) {
       </div>
 
       <div className="relative hidden sm:block">
-        <div className="absolute left-0 right-0 top-[40px] h-0.5 bg-border/50" aria-hidden="true" />
+        <div
+          className="absolute left-0 right-0 top-[40px] h-0.5 rounded-full bg-border/50"
+          aria-hidden="true"
+        />
         <motion.div
           aria-hidden="true"
-          className="absolute left-0 top-[40px] h-0.5 bg-gradient-to-r from-accent via-primary to-success shadow-[0_0_10px_color-mix(in_srgb,var(--accent)_40%,transparent)]"
+          className="absolute left-0 top-[40px] h-0.5 rounded-full bg-gradient-to-r from-accent via-primary to-success shadow-[0_0_10px_color-mix(in_srgb,var(--accent)_40%,transparent)]"
           initial={{ width: 0 }}
           animate={{ width: `${progressPercent}%` }}
           transition={{ duration: 0.5, ease: "easeOut" }}
         />
-        <div className="overflow-x-auto pb-4">
-          <ol className="relative grid grid-cols-5 gap-3 sm:gap-4 px-2 py-4 min-w-[max-content]">
+        <div className="w-full overflow-x-auto pb-4">
+          <ol
+            className="relative grid w-full gap-3 px-2 py-4 sm:gap-4"
+            style={{
+              gridTemplateColumns: `repeat(${STEPS.length}, minmax(0, 1fr))`,
+            }}
+          >
             {STEPS.map((step, index) => {
               const Icon = step.icon;
               const complete = index < activeIndex;
@@ -667,41 +715,54 @@ function StepProgress({ activeIndex, onSelect }) {
               const canVisit = index === activeIndex;
 
               return (
-                <li key={`desktop-${step.label}`} className="flex flex-col items-center gap-2">
+                <li
+                  key={`desktop-${step.label}`}
+                  className="flex flex-col items-center gap-2"
+                >
                   <button
                     type="button"
                     onClick={() => canVisit && onSelect(index)}
                     disabled={!canVisit}
                     aria-current={active ? "step" : undefined}
-                    aria-describedby={active ? "active-step-description" : undefined}
+                    aria-describedby={
+                      active ? "active-step-description" : undefined
+                    }
                     className={cn(
-                      "group relative flex flex-col items-center gap-1.5 text-center outline-none transition-all duration-300",
+                      "group relative flex flex-col items-center gap-1.5  text-center outline-none transition-all duration-300",
                       !canVisit && "cursor-not-allowed",
                     )}
                   >
                     <span
                       className={cn(
-                        "relative z-10 grid h-12 w-12 sm:h-14 sm:w-14 place-items-center rounded-full border-2 transition-all duration-300",
+                        "relative z-10 grid h-12 w-12 sm:h-14 sm:w-14 place-items-center rounded-[1.25rem] border-2 transition-all duration-300",
                         active &&
-                          "scale-105 border-accent bg-white shadow-[0_0_0_6px_color-mix(in_srgb,var(--accent)_30%,transparent)]",
+                          "scale-105 border-accent bg-background text-accent shadow-[0_0_0_6px_color-mix(in_srgb,var(--accent)_18%,transparent),0_10px_24px_color-mix(in_srgb,var(--accent)_20%,transparent)]",
                         complete &&
                           "border-success bg-success text-success-foreground scale-100 pointer-events-none",
                         !active &&
                           !complete &&
-                          "border-2 border-accent/30 text-ink-soft bg-muted/80 group-hover:border-accent/50 group-hover:bg-accent/10 group-hover:scale-105",
-                        "group-focus-visible:ring-4 group-focus-visible:ring-accent/20",
+                          "border-border/90 text-ink-soft bg-background group-hover:border-accent/50 group-hover:bg-accent/10 group-hover:scale-105",
+                        "group-focus-visible:ring-4 group-focus-visible:ring-accent/20 b",
                       )}
                     >
                       {complete ? (
                         <Check size={18} weight="bold" color="white" />
                       ) : (
-                        <Icon size={18} className="text-ink-soft" color="currentColor" />
+                        <Icon
+                          size={18}
+                          className="text-ink-soft"
+                          color="currentColor"
+                        />
                       )}
                     </span>
                     <span
                       className={cn(
                         "max-w-[110px] text-[9px] sm:text-sm mt-2 font-bold text-center leading-snug",
-                        active ? "text-foreground" : complete ? "text-success" : "text-ink-soft",
+                        active
+                          ? "text-foreground"
+                          : complete
+                            ? "text-success"
+                            : "text-ink-soft",
                       )}
                     >
                       {step.label}
@@ -723,41 +784,184 @@ function StepProgress({ activeIndex, onSelect }) {
   );
 }
 
-function StepIntro({ stepIndex }) {
-  const Icon = STEPS[stepIndex].icon;
+function StepIntro({ stepIndex, steps }) {
+  const Icon = steps[stepIndex].icon;
 
   return (
-    <div className="mb-7 flex items-start gap-4">
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent/10 text-accent">
-        <Icon size={24} weight="duotone" />
+    <div className="mb-7 flex items-center gap-4 rounded-2xl border border-border/50 bg-background/60 p-4 sm:gap-5 sm:p-5">
+      <span className="relative grid h-14 w-14 shrink-0 place-items-center rounded-[1.25rem] bg-primary text-primary-foreground shadow-lg shadow-primary/15 sm:h-16 sm:w-16">
+        <span className="absolute inset-1 rounded-[1rem] border border-white/20" />
+        <Icon size={26} weight="duotone" />
       </span>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
+        <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-accent">
+          Checkpoint {String(stepIndex + 1).padStart(2, "0")}
+        </p>
         <h2
           id="registration-step-heading"
           tabIndex={-1}
           className="font-serif text-xl font-bold tracking-tight text-foreground outline-none sm:text-3xl"
         >
-          {STEPS[stepIndex].label}
+          {steps[stepIndex].label}
         </h2>
-        <p className="mt-1 text-sm text-ink-soft">
-          {STEPS[stepIndex].description}
+        <p className="mt-1 text-xs leading-relaxed text-ink-soft sm:text-sm">
+          {steps[stepIndex].description}
         </p>
       </div>
+      <span className="hidden shrink-0 text-4xl font-black tabular-nums tracking-tighter text-accent/15 sm:block">
+        {String(stepIndex + 1).padStart(2, "0")}
+      </span>
     </div>
   );
 }
 
-function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
-  const dispatch = useAppDispatch();
-  const queryClient = useQueryClient();
-  const isMobile = useIsMobile();
-  const draft = useAppSelector((state) => state.registrationDraft);
+function StepperFormContent({
+  identifier,
+  setIdentifier,
+  step,
+  registerData,
+  isOrganisation: organisationState,
+  setIsOrganisation,
+  isOrganisationRoute = false,
+  preserveSessionOnPaymentCompletion = false,
+}) {
+  const validatedOrganisation = useAppSelector(selectValidateOrgState);
+  const loginUserInfo = useAppSelector(selectLoginUserInfo);
+  const loginUserMetadata = useAppSelector(selectLoginUserMetadata);
+
+  const stateIsOrganisation =
+    organisationState && typeof organisationState === "object"
+      ? Boolean(organisationState.isOrganisation)
+      : Boolean(organisationState);
+  const loginData = loginUserInfo?.data ?? loginUserInfo;
+  const loginProfile = loginData?.user ?? loginData?.runner ?? loginData;
+  const validatedData =
+    validatedOrganisation?.data?.data ?? validatedOrganisation?.data ?? null;
+  const routeOrganisationData =
+    organisationState && typeof organisationState === "object"
+      ? organisationState.orgData
+      : null;
+  
+  const getOrganisationData = useMemo(() => {
+    const institute =
+      loginUserMetadata?.institute ??
+      loginProfile?.institute ??
+      loginProfile?.organisation ??
+      loginData?.institute ??
+      loginData?.organisation ??
+      routeOrganisationData?.institute ??
+      routeOrganisationData?.organisation ??
+      routeOrganisationData ??
+      validatedData?.institute ??
+      validatedData?.organisation ??
+      validatedData ??
+      null;
+
+    const sources = [
+      institute,
+      validatedData,
+      loginProfile,
+      loginData,
+      loginUserMetadata,
+    ].filter((source) => source && typeof source === "object");
+    const sourceValue = (key) => {
+      for (let index = sources.length - 1; index >= 0; index -= 1) {
+        if (sources[index]?.[key] !== undefined) return sources[index][key];
+      }
+      return undefined;
+    };
+
+    return {
+      institute_id:
+        sourceValue("institute_id") ?? sourceValue("organisation_id") ?? null,
+      institute_uuid:
+        sourceValue("institute_uuid") ?? sourceValue("organisation_uuid") ?? null,
+      institute_name:
+        sourceValue("institute_name") ??
+        sourceValue("organisation_name") ??
+        sourceValue("name") ??
+        null,
+      auth_user_id:
+        sourceValue("auth_user_id") ?? sourceValue("user_id") ?? null,
+      is_institute_user: toBooleanOrDefault(
+        sourceValue("is_institute_user"),
+        Boolean(isOrganisationRoute || stateIsOrganisation),
+      ),
+      is_promocode_discount_valid: toBooleanOrDefault(
+        sourceValue("is_promocode_discount_valid"),
+        false,
+      ),
+      promocode_discount_message:
+        sourceValue("promocode_discount_message") ?? null,
+      promocode_discounted_amount:
+        sourceValue("promocode_discounted_amount") ?? null,
+      payment_completed: toBooleanOrDefault(
+        sourceValue("payment_completed"),
+        false,
+      ),
+      registration_completed: toBooleanOrDefault(
+        sourceValue("registration_completed"),
+        false,
+      ),
+      // raw: loginData ?? null,
+      institute,
+    };
+  }, [
+    isOrganisationRoute,
+    loginData,
+    loginProfile,
+    loginUserMetadata,
+    routeOrganisationData,
+    stateIsOrganisation,
+    validatedData,
+  ]);
+
+  const isOrganisation =
+    Boolean(isOrganisationRoute) ||
+    stateIsOrganisation ||
+    getOrganisationData.is_institute_user ||
+    Boolean(validatedOrganisation?.success);
+
+  useEffect(() => {
+    if (!setIsOrganisation) return;
+
+    const nextIsOrganisation = isOrganisation;
+    const nextOrgData = getOrganisationData.institute;
+
+    setIsOrganisation((current) => {
+      if (typeof current !== "object") {
+        return { isOrganisation: nextIsOrganisation, orgData: nextOrgData };
+      }
+
+      if (
+        current.isOrganisation === nextIsOrganisation &&
+        current.orgData === nextOrgData
+      ) {
+        return current;
+      }
+
+      return {
+        isOrganisation: nextIsOrganisation,
+        orgData: nextOrgData,
+      };
+    });
+  }, [
+    getOrganisationData.institute,
+    isOrganisation,
+    setIsOrganisation,
+  ]);
 
   const createRegistrationMutation = useMutation({
     mutationFn: async (payload) => {
       return await dispatch(createRegistration(payload)).unwrap();
     },
   });
+
+  const STEPS = getSteps(isOrganisation);
+  const dispatch = useAppDispatch();
+  const queryClient = useQueryClient();
+  const isMobile = useIsMobile();
+  const draft = useAppSelector((state) => state.registrationDraft);
 
   const loading = createRegistrationMutation.isPending;
   const success = createRegistrationMutation.isSuccess;
@@ -810,7 +1014,16 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
     );
   };
 
-  const error = resolveRegistrationError(createRegistrationMutation.error);
+  const registrationMutationError = createRegistrationMutation.error;
+  const error = !registrationMutationError
+    ? ""
+    : typeof registrationMutationError === "string"
+      ? registrationMutationError.trim()
+      : extractApiErrorMessage(registrationMutationError, {
+          fallback: "Unable to save registration. Please try again.",
+          htmlFallback:
+            "The registration service returned an unexpected response. Please try again.",
+        });
 
   const safeDraftStep =
     typeof draft?.stepIndex === "number"
@@ -819,10 +1032,12 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
   const isFixedStepFlow =
     step !== undefined && step !== null && String(step).trim() !== "";
 
-  // const [stepIndex, setStepIndex] = useState(4);
+  // const [stepIndex, setStepIndex] = useState(3);
   const [stepIndex, setStepIndex] = useState(
     step ? parseInt(step, 10) : safeDraftStep,
   );
+  console.log(stepIndex,"idsd");
+  
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const { data: masterData = null, refetch: refetchMasterData } = useQuery({
@@ -831,13 +1046,12 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
     staleTime: 5 * 60 * 1000,
   });
   // console.log(masterData,"masterData");
-  
+
   const [isSavingRegistration, setIsSavingRegistration] = useState(false);
   const [isRegisterSubmitting, setIsRegisterSubmitting] = useState(false);
 
-  
   const authAccessToken = useAppSelector(
-    (state) => state.userRefreshToken?.accessToken || null
+    (state) => state.userRefreshToken?.accessToken || null,
   );
   const authReady =
     !!authAccessToken || window.localStorage.getItem("auth.accessToken");
@@ -861,8 +1075,8 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
     identifier,
     getRegistrationType,
     registerData,
+    Boolean(loginUserMetadata?.is_institute_user),
   );
-  // console.log(registerData, "hasRegisterData");
 
   const initialForm = draft?.form
     ? hasRegisterData
@@ -881,7 +1095,9 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
     registerData?.participantReference ||
     registerData?.reference ||
     "";
-  const hasPersistedRegistrationSuccess = Boolean(effectiveRegistrationReference);
+  const hasPersistedRegistrationSuccess = Boolean(
+    effectiveRegistrationReference,
+  );
   const normalizedIdentifier = String(identifier || "").trim();
   const lockedIdentifierField = normalizedIdentifier
     ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedIdentifier)
@@ -899,6 +1115,7 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
     const paymentCompletionKey = `payment.completed.${effectiveRegistrationReference}`;
     const resetSessionAfterPayment = async () => {
       if (!window.localStorage.getItem(paymentCompletionKey)) return;
+      if (preserveSessionOnPaymentCompletion) return;
       if (paymentResetStartedRef.current) return;
 
       paymentResetStartedRef.current = true;
@@ -918,12 +1135,15 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
     };
 
     window.addEventListener("storage", handlePaymentCompleted);
-    void resetSessionAfterPayment();
 
     return () => {
       window.removeEventListener("storage", handlePaymentCompleted);
     };
-  }, [dispatch, effectiveRegistrationReference]);
+  }, [
+    dispatch,
+    effectiveRegistrationReference,
+    preserveSessionOnPaymentCompletion,
+  ]);
 
   useEffect(() => {
     if (stepIndex > 0) {
@@ -962,14 +1182,15 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
       success &&
       Boolean(
         participantReference ||
-          form?.participant_reference ||
-          form?.participantReference ||
-          form?.reference,
+        form?.participant_reference ||
+        form?.participantReference ||
+        form?.reference,
       );
 
+    const { institute_id_image: _instituteIdImage, ...serializableForm } = form;
     const persistedForm = shouldPinPaymentStep
       ? {
-          ...form,
+          ...serializableForm,
           participant_reference:
             participantReference ||
             form?.participant_reference ||
@@ -989,7 +1210,7 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
             form?.reference ||
             "",
         }
-      : form;
+      : serializableForm;
 
     dispatch(
       saveRegistrationDraft({
@@ -1202,7 +1423,11 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
 
   const handleContinue = (event) => {
     event.preventDefault();
-    const fields = STEP_FIELDS[form.entryType][stepIndex];
+    const fields = isOrganisation
+      ? stepIndex === 3
+        ? STEP_FIELDS.corporate[2]
+        : STEP_FIELDS.individual[stepIndex]
+      : STEP_FIELDS.individual[stepIndex];
     if (!fields) return;
 
     const fieldsToValidate = form.useResidentAddress
@@ -1214,9 +1439,16 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
   };
 
   const handleSubmitRegistration = async (event) => {
-
     event.preventDefault();
     if (isRegisterSubmitting) return;
+    if (
+      isOrganisation &&
+      !validateFields(STEP_FIELDS.corporate[2])
+    ) {
+      setStepIndex(3);
+      return;
+    }
+    createRegistrationMutation.reset();
     // if (form.paymentReported !== true) return;
     hasRequestedPaymentOrderRef.current = false;
     queryClient.setQueryData(["payment-order"], null);
@@ -1234,14 +1466,7 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
 
     setIsRegisterSubmitting(true);
 
-    const {
-      companyName,
-      contactName,
-      workEmail,
-      companyPhone,
-      teamSize,
-      ...basePayload
-    } = form;
+    const { ...basePayload } = form;
 
     const payload =
       (form.entryType ?? "individual") === "individual"
@@ -1258,11 +1483,7 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
               Number(form.registration_type_id) ||
               REGISTRATION_TYPE_IDS.corporate,
             event_id: 1,
-            companyName,
-            contactName,
-            workEmail,
-            companyPhone,
-            teamSize,
+            institute_register_number: form.institute_register_number
           };
     // payload.blood_group_id = payload.blood_group_id ?? payload.bloodGroup ?? "";
     delete payload.bloodGroup;
@@ -1301,7 +1522,9 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
       false,
     );
     payload.mobile_number = normalizePhoneForApi(payload.mobile_number);
-    payload.alternate_mobile_number = normalizePhoneForApi(payload.alternate_mobile_number);
+    payload.alternate_mobile_number = normalizePhoneForApi(
+      payload.alternate_mobile_number,
+    );
     payload.emergency_contact_mobile = normalizePhoneForApi(
       payload.emergency_contact_mobile,
     );
@@ -1336,9 +1559,15 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
         }));
       }
 
+      const { institute_id_image: uploadedImage, ...serializablePayload } = payload;
       dispatch(
         setCreateRegistrationSnapshot({
-          requestPayload: payload,
+          requestPayload: {
+            ...serializablePayload,
+            ...(typeof File !== "undefined" && uploadedImage instanceof File
+              ? { institute_id_image: uploadedImage.name }
+              : {}),
+          },
           response: registrationResponse,
           data: registrationResponse,
         }),
@@ -1378,20 +1607,28 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
           ? "Continue"
           : "Continue to health declaration"
         : stepIndex === 2
-          ? isMobile
-            ? "Review"
-            : "Review registration"
-          : isRegisterSubmitting
+          ? isOrganisation
             ? isMobile
-              ? "Saving..."
-              : "Saving registration..."
-            : isSavingRegistration
+              ? "Upload"
+              : "Upload corporate ID"
+            : isMobile
+              ? "Review"
+              : "Review registration"
+          : stepIndex === (isOrganisation ? 3 : 4)
+            ? isMobile
+              ? "Review"
+              : "Review registration"
+            : isRegisterSubmitting
               ? isMobile
-                ? "Continue"
-                : "Continue to payment"
-              : isMobile
-                ? "Save"
-                : "Save registration";
+                ? "Saving..."
+                : "Saving registration..."
+              : isSavingRegistration
+                ? isMobile
+                  ? "Continue"
+                  : "Continue to payment"
+                : isMobile
+                  ? "Save"
+                  : "Save registratiwwon";
 
   const saveRegistrationCtaLabel = isRegisterSubmitting
     ? isMobile
@@ -1411,45 +1648,80 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
     <section
       id="registration-flow"
       aria-label="Marathon registration"
-      className="mx-auto w-full max-w-4xl scroll-mt-6"
+      className="relative isolate mx-auto w-full max-w-5xl scroll-mt-6 px-1 sm:px-2"
     >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-6 top-0 -z-10 hidden h-72 w-72 rounded-full border border-dashed border-accent/15 md:block"
+      />
+      <div
+        className="pointer-events-none absolute right-11 top-8 -z-10 hidden h-52 w-52 rounded-full border border-primary/10 md:block"
+        aria-hidden="true"
+      />
       <>
-        <header className="mx-auto mb-8 max-w-3xl text-center sm:mb-12">
-          <div className="inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/5 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-accent mb-4">
-            <span className="relative flex h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
-            Step {stepIndex + 1} of {STEPS.length}
+        <header className="relative mx-auto mb-7 grid max-w-5xl items-center gap-6 text-center md:mb-10 md:grid-cols-[1fr_auto] md:text-left">
+          <div>
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-accent">
+              <span className="relative flex h-2 w-2 rounded-full bg-accent">
+                <span className="absolute inset-0 animate-ping rounded-full bg-accent opacity-40" />
+              </span>
+              Marathon entry - Official registration
+            </div>
+            <h1 className="font-serif text-3xl font-bold tracking-tight text-foreground sm:text-5xl md:max-w-3xl md:text-6xl">
+              Your next{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent via-primary to-success">
+                great stride
+              </span>{" "}
+              starts here.
+            </h1>
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-ink-soft wrap-break-word sm:text-base md:mx-0">
+              Every great race begins with a first step. Let&apos;s get your
+              entry ready.
+            </p>
           </div>
-          <h1 className="mt-2 font-serif text-3xl font-bold tracking-tight text-foreground sm:text-5xl md:text-6xl">
-            Your next{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent via-primary to-success">
-              great stride
-            </span>{" "}
-            starts here.
-          </h1>
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-ink-soft wrap-break-word sm:text-base lg:max-w-2xl">
-            Complete your registration step by step, then review and confirm
-            your entry.
-          </p>
+          <aside className="mx-auto hidden min-w-52 rotate-2 rounded-2xl border border-border/60 bg-background/80 p-4 text-left shadow-lg shadow-primary/5 backdrop-blur-sm md:block">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink-soft">
+              You&rsquo;re at checkpoint
+            </p>
+            <div className="mt-1 flex items-baseline gap-2">
+              <span className="font-serif text-5xl font-bold tracking-tight text-accent">
+                {String(stepIndex + 1).padStart(2, "0")}
+              </span>
+              <span className="text-sm font-semibold text-ink-soft">
+                / {String(STEPS.length).padStart(2, "0")}
+              </span>
+            </div>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-border/50">
+              <motion.div
+                className="h-full rounded-full bg-gradient-to-r from-accent to-success"
+                initial={{ width: 0 }}
+                animate={{
+                  width: `${((stepIndex + 1) / STEPS.length) * 100}%`,
+                }}
+                transition={{ duration: 0.45, ease: "easeOut" }}
+              />
+            </div>
+            <p className="mt-2 text-xs font-semibold text-primary">
+              {STEPS[stepIndex].label}
+            </p>
+          </aside>
         </header>
 
-        <div className="relative mb-6 rounded-3xl border border-border/60 bg-gradient-to-b from-surface/90 to-surface/60 backdrop-blur-md shadow-xl shadow-accent/10 ring-1 ring-white/20 p-4 sm:p-6 md:p-8">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-accent/50 to-transparent" />
-          <div className="mb-4 grid gap-2 sm:mb-6 sm:flex sm:items-center sm:justify-between sm:gap-4">
-            <span className="inline-flex w-max items-center gap-2 rounded-xl border border-border/60 bg-background px-3 py-2 text-xs font-semibold text-ink-soft shadow-sm sm:whitespace-nowrap">
-              <span className="flex h-2 w-2 items-center justify-center">
-                <span className="relative flex h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
-              </span>
-              Step {stepIndex + 1}
-              <span className="mx-1 text-ink-soft/40">of</span>
-              {STEPS.length}
+        <div className="relative mb-6 overflow-hidden rounded-[1.75rem] border border-border/60 bg-gradient-to-br from-surface via-surface to-primary/5 p-4 shadow-xl shadow-primary/5 ring-1 ring-white/40 sm:p-6 md:p-7">
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-accent via-primary to-success" />
+          <div className="mb-4 flex items-center justify-between gap-3 sm:mb-6">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">
+              Your race plan
             </span>
-            <span className="hidden max-w-full text-left text-xs font-semibold leading-snug text-accent wrap-break-word sm:inline sm:text-right sm:text-sm">
-              {STEPS[stepIndex].description}
+            <span className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-background/80 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-accent">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
+              {stepIndex + 1} / {STEPS.length} steps
             </span>
           </div>
           <StepProgress
             activeIndex={stepIndex}
             onSelect={(index) => setStepIndex(index)}
+            isOrganisation={isOrganisation}
           />
         </div>
 
@@ -1458,10 +1730,11 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
           initial={{ opacity: 0, y: 16, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.35, ease: "easeOut" }}
-          className="relative overflow-x-hidden w-full  md:w-auto rounded-[2rem] border border-border/60 bg-gradient-to-b from-surface/95 to-surface/80 backdrop-blur-md shadow-2xl shadow-accent/10 ring-1 ring-white/30 p-4 sm:p-6 md:p-8"
+          className="relative mx-auto w-full max-w-5xl overflow-hidden rounded-[2rem] border border-border/70 bg-surface shadow-2xl shadow-primary/10 ring-1 ring-white/50"
         >
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-accent via-primary to-success" />
+          <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-accent via-primary to-success" />
           <form
+            className="p-4 pt-7 sm:p-7 sm:pt-8 md:p-9 md:pt-10"
             noValidate
             onSubmit={(event) => {
               if (stepIndex === STEPS.length - 2) {
@@ -1475,7 +1748,7 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
               }
             }}
           >
-            <StepIntro stepIndex={stepIndex} />
+            <StepIntro stepIndex={stepIndex} steps={STEPS} />
             {stepIndex === 0 && (
               <PersonalDetails
                 form={form}
@@ -1510,24 +1783,25 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
                 hasCities={hasCities}
               />
             )}
-            {/* {stepIndex === 3 && (
-                <GiftDetails
-                  form={form}
-                  errors={errors}
-                  onChange={updateField}
-                />
-              )} */}
-            {stepIndex === 3 && (
+            {stepIndex === 3 && isOrganisation && (
+              <CorporateDetails
+                form={form}
+                errors={errors}
+                onChange={updateField}
+              />
+            )}
+            {stepIndex === (isOrganisation ? 4 : 3) && (
               <ReviewDetails
                 form={form}
                 onEdit={(index) => setStepIndex(index)}
               />
             )}
-            {stepIndex === 4 && (
+            {stepIndex === (isOrganisation ? 5 : 4) && (
               <PaymentStep
                 form={form}
                 step={step}
                 registerData={registerData}
+                organisationData={getOrganisationData}
                 category={CATEGORIES.find(
                   (item) => item.value === form.category,
                 )}
@@ -1551,7 +1825,7 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
               />
             )}
 
-            <div className="mt-8 flex flex-col-reverse gap-3 border-t border-border/70 pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-8 flex flex-col-reverse gap-3 border-t border-dashed border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
               {!isFixedStepFlow && stepIndex > 0 ? (
                 <button
                   type="button"
@@ -1671,14 +1945,19 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
             </div>
           </form>
         </motion.div>
-        <div className="mx-auto mt-8 max-w-xl flex items-center justify-center gap-3 px-4 text-center">
-          <div className="relative flex h-8 w-8 items-center justify-center rounded-full border border-primary/20 bg-primary/5">
-            <ShieldCheck size={16} className="shrink-0 text-primary" />
-            <div className="absolute inset-0 rounded-full border border-primary/30 opacity-0 animate-ping" />
+        <div className="mx-auto mt-7 flex max-w-3xl flex-col items-center justify-center gap-3 rounded-2xl border border-border/50 bg-background/60 px-5 py-4 text-center sm:flex-row sm:text-left">
+          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/5 text-primary">
+            <ShieldCheck size={19} weight="duotone" />
+            <div className="absolute inset-0 rounded-2xl border border-primary/15" />
           </div>
-          <p className="text-xs leading-relaxed text-ink-soft/90 sm:text-sm">
-            Your details are submitted securely to the event organizers.
-          </p>
+          <div>
+            <p className="text-xs font-bold text-foreground">
+              Your details are in safe hands
+            </p>
+            <p className="mt-0.5 text-xs leading-relaxed text-ink-soft sm:text-sm">
+              Your information is submitted securely to the event organizers.
+            </p>
+          </div>
         </div>
 
         <Dialog
@@ -1719,9 +1998,7 @@ function StepperFormContent({ identifier, setIdentifier, step, registerData }) {
               <DialogTitle>Unable to Save Registration</DialogTitle>
               {registrationErrorLines.length > 1 ? (
                 <div className="space-y-2 text-sm text-foreground">
-                  <p>
-                    Please fix the following issues and try again:
-                  </p>
+                  <p>Please fix the following issues and try again:</p>
                   <ul className="list-disc pl-5 space-y-1">
                     {registrationErrorLines.map((line, index) => (
                       <li key={`registration-error-${index}`}>{line}</li>
@@ -1757,6 +2034,10 @@ export default function StepperForm({
   setIdentifier,
   step,
   registerData,
+  isCorporate,
+  setIsCorporate,
+  isOrganisationRoute = false,
+  preserveSessionOnPaymentCompletion = false,
 }) {
   return (
     <StepperFormContent
@@ -1764,6 +2045,10 @@ export default function StepperForm({
       setIdentifier={setIdentifier}
       step={step}
       registerData={registerData}
+      isOrganisation={isCorporate}
+      setIsOrganisation={setIsCorporate}
+      isOrganisationRoute={isOrganisationRoute}
+      preserveSessionOnPaymentCompletion={preserveSessionOnPaymentCompletion}
     />
   );
 }

@@ -14,7 +14,10 @@ import {
   Logout01Icon,
 } from "@animateicons/react/huge";
 import Image from "next/image";
-import { RunnerRegistrationProvider } from "./data/registerInfo";
+import {
+  RunnerRegistrationProvider,
+  useLoginUserMetadata,
+} from "./data/registerInfo";
 import { useAppDispatch } from "@/store/hooks";
 import { resetClientSessionData } from "@/lib/resetClientSession";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -27,19 +30,19 @@ const navigation = [
   { label: "Timeline", href: "/timeline", icon: Clock01Icon },
 ];
 
-function UserLayoutInner({ children, params }) {
+function UserWorkspace({ children, userId }) {
   const pathname = usePathname();
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const resolvedParams = use(params);
-  const userId = getUserId(resolvedParams);
+  const loginMetadata = useLoginUserMetadata();
+  const safeUserId = String(userId || loginMetadata?.auth_user_id || "");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const url = (href) =>
     href
-      ? `/users/${encodeURIComponent(userId)}${href}`
-      : `/users/${encodeURIComponent(userId)}`;
+      ? `/users/${encodeURIComponent(safeUserId)}${href}`
+      : `/users/${encodeURIComponent(safeUserId)}`;
 
   const isActive = (href) => {
     const target = url(href);
@@ -98,7 +101,7 @@ function UserLayoutInner({ children, params }) {
         >
           <div className="flex h-20 items-center border-b border-border px-6 gap-4">
             <Link
-              href={`/users/${userId}`}
+              href={`/users/${encodeURIComponent(safeUserId)}`}
               aria-label="Sudharva Marathon home"
               className="inline-flex w-fit flex-col items-center rounded-xl outline-none transition-opacity hover:opacity-90 focus-visible:ring-white"
               onClick={() => setSidebarOpen(false)}
@@ -130,10 +133,13 @@ function UserLayoutInner({ children, params }) {
 
           <div className="border-b border-border px-4 py-4">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
-              Runner Workspace
+              {loginMetadata?.is_institute_user
+                ? "Institute Workspace"
+                : "Runner Workspace"}
             </p>
             <p className="mt-2 text-sm text-foreground/80">
-              Manage profile, events, orders, and race timeline.
+              {loginMetadata?.institute?.institute_name ||
+                "Manage profile, events, payments, and race timeline."}
             </p>
           </div>
 
@@ -178,9 +184,7 @@ function UserLayoutInner({ children, params }) {
 
         <main id="users-main-scroll" className="min-w-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:max-w-7xl lg:p-8">
-            <RunnerRegistrationProvider userId={userId}>
-              {children}
-            </RunnerRegistrationProvider>
+            {children}
           </div>
         </main>
       </div>
@@ -188,10 +192,21 @@ function UserLayoutInner({ children, params }) {
   );
 }
 
+function UserLayoutContent({ children, params }) {
+  const resolvedParams = use(params);
+  const userId = getUserId(resolvedParams);
+
+  return (
+    <RunnerRegistrationProvider userId={userId}>
+      <UserWorkspace userId={userId}>{children}</UserWorkspace>
+    </RunnerRegistrationProvider>
+  );
+}
+
 export default function UserLayout({ children, params }) {
   return (
     <Suspense fallback={<div className="min-h-screen bg-background" />}>
-      <UserLayoutInner params={params}>{children}</UserLayoutInner>
+      <UserLayoutContent params={params}>{children}</UserLayoutContent>
     </Suspense>
   );
 }

@@ -1,5 +1,5 @@
 
-import { createAsyncThunk } from "@reduxjs/toolkit";
+import { createAsyncThunk, createSelector } from "@reduxjs/toolkit";
 import axios from "axios";
 import { createSlice } from "@reduxjs/toolkit";
 import {
@@ -8,7 +8,6 @@ import {
   setAuthTokens,
 } from "./userRefreshTokenSlice";
 
-
 const initialState = {
   userInfo: null,
   registrationInfo: null,
@@ -16,6 +15,27 @@ const initialState = {
   success: false,
   error: null,
 };
+
+const AUTH_FIELDS = new Set([
+  "access",
+  "refresh",
+  "access_token",
+  "refresh_token",
+  "accessToken",
+  "refreshToken",
+]);
+
+export const sanitizeLoginUserInfo = (value) => {
+  if (Array.isArray(value)) return value.map(sanitizeLoginUserInfo);
+  if (!value || typeof value !== "object") return value;
+
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => !AUTH_FIELDS.has(key))
+      .map(([key, nestedValue]) => [key, sanitizeLoginUserInfo(nestedValue)]),
+  );
+};
+
 const options = {
   method: 'POST',
   url: '/api/auth/runner/token',
@@ -127,7 +147,7 @@ export const loginUser = createAsyncThunk(
         );
       }
 
-      return data;
+      return sanitizeLoginUserInfo(data);
     } catch (error) {
       const responseData = error?.response?.data;
       const message = toReadableErrorMessage(responseData) || error?.message || "Login failed";
@@ -145,10 +165,11 @@ export const userLoginSlice = createSlice({
       state.error = null;
     },
     loginSuccess: (state, action) => {
+      const userInfo = sanitizeLoginUserInfo(action.payload);
       state.loading = false;
       state.success = true;
-      state.userInfo = action.payload;
-      state.registrationInfo = action.payload?.registrations?.[0] || null;
+      state.userInfo = userInfo;
+      state.registrationInfo = userInfo?.registrations?.[0] || null;
     },
     loginFailure: (state, action) => {
       state.loading = false;
@@ -168,11 +189,12 @@ export const userLoginSlice = createSlice({
         state.error = null;
       })
       .addCase(loginUser.fulfilled, (state, action) => {
+        const userInfo = sanitizeLoginUserInfo(action.payload);
         state.loading = false;
         state.success = true;
         state.error = null;
-        state.userInfo = action.payload;
-        state.registrationInfo = action.payload?.registrations?.[0] || null;
+        state.userInfo = userInfo;
+        state.registrationInfo = userInfo?.registrations?.[0] || null;
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.loading = false;
@@ -184,6 +206,30 @@ export const userLoginSlice = createSlice({
 });
 
 export const { loginRequest, loginSuccess, loginFailure, logout } = userLoginSlice.actions;
-export const selectLoginUserInfo = (state) => state.loginUser.userInfo;
+const selectStoredLoginUserInfo = (state) => state.loginUser.userInfo;
+export const selectLoginUserInfo = createSelector(
+  [selectStoredLoginUserInfo],
+  sanitizeLoginUserInfo,
+);
+export const selectLoginUserMetadata = createSelector(
+  [selectLoginUserInfo],
+  (userInfo) => {
+    const data = userInfo?.data ?? userInfo;
+    if (!data) return null;
+
+    return {
+      auth_user_id: data.auth_user_id ?? data.user_id ?? null,
+      institute: data.institute ?? null,
+      is_institute_user: Boolean(data.is_institute_user),
+      is_promocode_discount_valid: Boolean(
+        data.is_promocode_discount_valid,
+      ),
+      payment_completed: Boolean(data.payment_completed),
+      promocode_discount_message: data.promocode_discount_message ?? null,
+      promocode_discounted_amount: data.promocode_discounted_amount ?? "0.00",
+      registration_completed: Boolean(data.registration_completed),
+    };
+  },
+);
 export const selectRunnerRegistrationInfo = (state) => state.loginUser.registrationInfo;
 export default userLoginSlice.reducer;

@@ -4,6 +4,7 @@ import EventPrizesSection from "./EventPrizesSection";
 import EventOverviewSection from "./EventOverviewSection";
 import EventMotto from "./EventMotto";
 import HorizontalScrollCards from "./HorizontalScrollCards";
+import EventDetailsSection from "./EventDetailsSection";
 import { createPageMetadata, SITE_URL } from "../seo";
 
 const event = {
@@ -51,10 +52,11 @@ export default function EventPage() {
       <main className="min-h-screen bg-background text-foreground">
         <EventHero />
         <EventMotto />
-        <HorizontalScrollCards />
-        <EventOverviewSection />
+        <EventDetailsSection />
         <EventCategoriesSection />
         <EventPrizesSection />
+        {/* <HorizontalScrollCards /> */}
+        {/* <EventOverviewSection /> */}
       </main>
     </>
   );

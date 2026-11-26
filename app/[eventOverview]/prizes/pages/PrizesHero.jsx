@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { motion } from "motion/react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import gsap from "gsap";
 import { Reveal } from "@/components/animation/Reveal";
 import {
   Award01Icon,
@@ -86,6 +87,54 @@ const getPodiumTotalsForRows = (rows = []) => {
 
 const PrizesHero = () => {
   const [activePrizeGroup, setActivePrizeGroup] = useState("all");
+  const rootRef = useRef(null);
+  const isReducedMotion = useReducedMotion();
+
+  useLayoutEffect(() => {
+    if (isReducedMotion || !rootRef.current) return;
+
+    const context = gsap.context(() => {
+      gsap.to("[data-prizes-orb='left']", {
+        x: 42,
+        y: -24,
+        duration: 8,
+        ease: "sine.inOut",
+        repeat: -1,
+        yoyo: true,
+      });
+      gsap.to("[data-prizes-orb='right']", {
+        x: -34,
+        y: 22,
+        duration: 9,
+        ease: "sine.inOut",
+        repeat: -1,
+        yoyo: true,
+      });
+      gsap.to("[data-prizes-medallion]", {
+        rotation: (index) => (index % 2 === 0 ? 7 : -7),
+        y: -18,
+        duration: 5,
+        stagger: 0.7,
+        ease: "sine.inOut",
+        repeat: -1,
+        yoyo: true,
+      });
+      gsap.fromTo(
+        "[data-prizes-confetti]",
+        { y: -30, rotation: 0, opacity: 0 },
+        {
+          y: 900,
+          rotation: 280,
+          opacity: 0.65,
+          duration: 12,
+          stagger: { each: 0.55, repeat: -1 },
+          ease: "none",
+        },
+      );
+    }, rootRef);
+
+    return () => context.revert();
+  }, [isReducedMotion]);
 
   const selectedPrizeGroup = useMemo(
     () =>
@@ -122,17 +171,92 @@ const PrizesHero = () => {
   }, [selectedPrizeGroup]);
 
   return (
-    <section className="relative min-h-screen overflow-x-hidden bg-[var(--color-surface)] text-[var(--color-ink)]">
-      <div
-        className="pointer-events-none absolute inset-0 overflow-hidden"
+    <section ref={rootRef} className="relative isolate min-h-screen overflow-x-hidden bg-surface text-ink">
+      <motion.div
         aria-hidden="true"
+        initial={isReducedMotion ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 1, ease: "easeOut" }}
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
-        <div className="absolute -left-40 -top-40 size-125 rounded-full bg-volunteer/5 blur-[120px]" />
-        <div className="absolute -right-60 top-1/3 size-100 rounded-full bg-health/5 blur-[100px]" />
-        <div className="absolute bottom-0 left-1/3 size-90 rounded-full bg-environment/5 blur-[100px]" />
-      </div>
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,color-mix(in_srgb,var(--color-prize-gold)_16%,transparent),transparent_36%),linear-gradient(135deg,color-mix(in_srgb,var(--color-surface)_98%,white),color-mix(in_srgb,var(--color-prize-total)_5%,var(--color-surface)))]" />
+        <motion.div
+          className="absolute -top-20 left-1/2 h-168 w-2xl -translate-x-1/2 opacity-45 blur-3xl"
+          animate={
+            isReducedMotion
+              ? undefined
+              : { scale: [0.92, 1.08, 0.92], opacity: [0.25, 0.5, 0.25] }
+          }
+          transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+          style={{
+            background:
+              "radial-gradient(circle, color-mix(in srgb, var(--color-prize-gold) 24%, transparent), transparent 68%)",
+          }}
+        />
+        <div
+          data-prizes-orb="left"
+          className="absolute -left-36 top-28 h-128 w-60 rotate-12 bg-linear-to-b from-prize-gold/14 via-prize-silver/7 to-transparent blur-2xl"
+        />
+        <div
+          data-prizes-orb="right"
+          className="absolute -right-40 top-1/3 h-120 w-[16rem] -rotate-12 bg-linear-to-b from-prize-total/12 via-prize-bronze/7 to-transparent blur-2xl"
+        />
+        {[0, 1, 2].map((index) => (
+          <div
+            key={index}
+            data-prizes-medallion
+            className="absolute grid aspect-square place-items-center rounded-full border border-prize-gold/20 bg-linear-to-br from-prize-gold/12 via-prize-silver/5 to-prize-bronze/4 shadow-[0_0_60px_color-mix(in_srgb,var(--color-prize-gold)_8%,transparent)]"
+            style={{
+              width: index === 1 ? 260 : 190,
+              top: [220, 720, 1240][index],
+              left: index === 1 ? "72%" : index === 2 ? "8%" : "4%",
+              opacity: index === 1 ? 0.55 : 0.38,
+            }}
+          >
+            <div className="absolute inset-4 rounded-full border border-dashed border-prize-gold/25" />
+            <span className="text-7xl font-black text-prize-gold/10">
+              {index + 1}
+            </span>
+            <div className="absolute top-full h-20 w-16 bg-linear-to-b from-prize-total/8 to-transparent [clip-path:polygon(0_0,100%_0,100%_100%,50%_68%,0_100%)]" />
+          </div>
+        ))}
+        <div className="absolute inset-x-0 top-184 flex h-72 items-end justify-center gap-4 opacity-30">
+          {["h-32", "h-52", "h-24"].map((height, index) => (
+            <motion.div
+              key={height}
+              className={`w-24 rounded-t-lg border-x border-t border-prize-gold/20 bg-linear-to-t from-prize-bronze/3 via-prize-gold/10 to-prize-silver/14 ${height}`}
+              animate={
+                isReducedMotion
+                  ? undefined
+                  : { opacity: [0.35, 0.8, 0.35], y: [0, -8, 0] }
+              }
+              transition={{ duration: 4 + index, repeat: Infinity, ease: "easeInOut" }}
+            />
+          ))}
+        </div>
+        {!isReducedMotion && (
+          <div className="absolute inset-x-0 top-0 h-full">
+            {Array.from({ length: 18 }, (_, index) => (
+              <div
+                key={index}
+                data-prizes-confetti
+                className="absolute top-0 h-2.5 w-1.5 rounded-sm"
+                style={{
+                  left: `${6 + ((index * 29) % 88)}%`,
+                  background:
+                    index % 3 === 0
+                      ? "var(--color-prize-gold)"
+                      : index % 3 === 1
+                        ? "var(--color-prize-silver)"
+                        : "var(--color-prize-bronze)",
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </motion.div>
 
-      <section className="relative pb-14 pt-28 sm:pb-16 sm:pt-36">
+      <section className="relative z-10 pb-14 pt-28 sm:pb-16 sm:pt-36">
         <div className="container-page mx-auto max-w-5xl px-4 text-center">
           <Reveal preset="fade-up" delay={0}>
             <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--color-ink-soft)]">
@@ -208,7 +332,7 @@ const PrizesHero = () => {
         </div>
       </section>
 
-      <section className="container-page relative mx-auto max-w-7xl px-4 pb-24">
+      <section className="container-page relative z-10 mx-auto max-w-7xl px-4 pb-24">
 
         
         <Reveal preset="fade-up" delay={0}>

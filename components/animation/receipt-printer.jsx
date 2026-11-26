@@ -95,6 +95,8 @@ function turn(px, py, angle) {
 function Receipt({
   paymentDate,
   isPremiumMember = false,
+  instituteDiscount = 0,
+  instituteName = "",
   baseAmt = 0,
   totalAmount = 0,
   merchant,
@@ -141,6 +143,7 @@ function Receipt({
       : Math.max(effectiveTotal - effectiveBase, 0);
   const displayCouponDiscount =
     hasOrderNotes && notesCouponDiscount > 0 ? notesCouponDiscount : 0;
+  const displayInstituteDiscount = Math.max(Number(instituteDiscount) || 0, 0);
   const displayTotalAmount =
     hasOrderNotes && notesFinalAmount > 0
       ? notesFinalAmount
@@ -225,6 +228,14 @@ function Receipt({
           <span className="tabular-nums">- {money(displayCouponDiscount)}</span>
         </p>
       ) : null}
+      {displayInstituteDiscount > 0 ? (
+        <p className="flex justify-between  text-zinc-500">
+          <span>Institute Discount{instituteName ? ` - ${instituteName}` : ""}</span>
+          <span className="shrink-0 tabular-nums">
+            - {money(displayInstituteDiscount)}
+          </span>
+        </p>
+      ) : null}
       {!hasOrderNotes ? (
         <>
           <p className="flex justify-between text-zinc-500">
@@ -295,6 +306,8 @@ export default function ReceiptPrinter({
   downloadOnly = false,
   actionLabel,
   isPremiumMember = false,
+  instituteDiscount = 0,
+  instituteName = "",
   className,
   paymentDate,
   referenceCode,
@@ -947,6 +960,8 @@ export default function ReceiptPrinter({
             participantPhone={participantPhone}
             tax={tax}
             isPremiumMember={isPremiumMember}
+            instituteDiscount={instituteDiscount}
+            instituteName={instituteName}
             paymentDate={paymentDate}
             referenceCode={referenceCode}
             orderNotes={orderNotes}
@@ -984,6 +999,8 @@ export default function ReceiptPrinter({
             baseAmt={baseAmt}
             totalAmount={totalAmount}
             isPremiumMember={isPremiumMember}
+            instituteDiscount={instituteDiscount}
+            instituteName={instituteName}
             paymentDate={paymentDate}
             referenceCode={referenceCode}
             orderNotes={orderNotes}

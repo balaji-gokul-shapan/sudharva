@@ -1,4 +1,7 @@
 import { combineReducers } from "@reduxjs/toolkit";
+import enterValidateOrgSlice from "./slices/organisation/ValidateOrgSlice";
+import organisationQuestionsReducer from "./slices/organisation/listQuestionaireSlice";
+import validateQuestionsReducer from "./slices/organisation/validateQuestionSlice";
 import appSliceReducer from "./slices/appSlice";
 import pincodeReducer from "./slices/pincodeSlice";
 import otpRequestReducer from "./slices/otp/otpRequestSlice";
@@ -18,7 +21,7 @@ import userRefreshTokenReducer from "./slices/users/userRefreshTokenSlice";
 import getUserDetailsReducer from "./slices/users/getuserDetailsSlice";
 import getRequestOtpReducer from "./slices/forgotPassword/getOtpSlice";
 import resetPasswordReducer from "./slices/forgotPassword/resetPasswordSlice";
-
+import expoCartReducer from "./slices/expo/expoCartSlice";
 
 const combinedReducer = combineReducers({
   app: appSliceReducer,
@@ -41,6 +44,10 @@ const combinedReducer = combineReducers({
   getUserDetails: getUserDetailsReducer,
   getRequestOtp: getRequestOtpReducer,
   resetPassword: resetPasswordReducer,
+  validateOrg: enterValidateOrgSlice,
+  organisationQuestions: organisationQuestionsReducer,
+  validateQuestions: validateQuestionsReducer,
+  expoCart: expoCartReducer,
 });
 
 const rootReducer = (state, action) => {

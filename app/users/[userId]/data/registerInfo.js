@@ -3,7 +3,10 @@
 import { createContext, useContext, useEffect } from "react";
 import { useAppSelector } from "@/store/hooks";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { selectRunnerRegistrationInfo } from "@/store/slices/users/userLoginSlice";
+import {
+  selectLoginUserMetadata,
+  selectRunnerRegistrationInfo,
+} from "@/store/slices/users/userLoginSlice";
 
 const RunnerRegistrationContext = createContext(null);
 
@@ -30,14 +33,21 @@ export function useRunnerRegistration(userId) {
 
 export function RunnerRegistrationProvider({ userId, children }) {
   const registration = useRunnerRegistration(userId);
+  const loginMetadata = useAppSelector(selectLoginUserMetadata);
 
   return (
-    <RunnerRegistrationContext.Provider value={registration}>
+    <RunnerRegistrationContext.Provider
+      value={{ registration, loginMetadata }}
+    >
       {children}
     </RunnerRegistrationContext.Provider>
   );
 }
 
 export function useRunnerRegistrationData() {
-  return useContext(RunnerRegistrationContext);
+  return useContext(RunnerRegistrationContext)?.registration ?? null;
+}
+
+export function useLoginUserMetadata() {
+  return useContext(RunnerRegistrationContext)?.loginMetadata ?? null;
 }

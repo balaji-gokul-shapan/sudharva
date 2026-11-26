@@ -45,11 +45,6 @@ export const metadata = {
       "Join Sudharva Marathon in Chennai to run, support diabetes awareness, and build a healthier community.",
     images: ["/image/cta/hero-banner.png"],
   },
-  icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon.ico",
-    apple: "/apple-icon",
-  },
 };
 
 const organizationJsonLd = JSON.stringify({

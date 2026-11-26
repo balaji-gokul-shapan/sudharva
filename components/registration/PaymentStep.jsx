@@ -56,19 +56,24 @@ export function findPromo(rawCode, promoCodes = []) {
   return promoCodes.find((promo) => promo.code === normalized) ?? null;
 }
 
+const roundToPaise = (amount) => Math.round((Number(amount) + Number.EPSILON) * 100) / 100;
+
 export function getPromoDiscount(promo, fee) {
   if (!promo) return 0;
 
   const raw =
     promo.type === "percent"
-      ? Math.round((fee * promo.value) / 100)
+      ? roundToPaise((fee * promo.value) / 100)
       : promo.value;
 
-  return Math.min(Math.max(raw, 0), fee);
+  return roundToPaise(Math.min(Math.max(raw, 0), fee));
 }
 
 const formatINR = (amount) =>
-  `₹${Math.max(0, Math.round(amount)).toLocaleString("en-IN")}`;
+  `₹${Math.max(0, Number(amount) || 0).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 
 const readCategoryLabel = (value) => {
   if (value === undefined || value === null) return "";
@@ -97,19 +102,17 @@ const formatCurrencyAmount = (value, currencyType = "INR") => {
   return `${normalizedCurrency} ${numericValue.toFixed(2)}`;
 };
 
+const isPendingPaymentValue = (value) => {
+  const normalized = String(value || "").trim().toLowerCase();
+  return /pending|unpaid|awaiting|created|initiated|failed/.test(normalized);
+};
+
 const isPaidStatusValue = (value) => {
-  const normalized = String(value || "")
-    .trim()
-    .toLowerCase();
-  if (!normalized) return false;
-  return [
-    "paid",
-    "payment_done",
-    "completed",
-    "success",
-    "captured",
-    "verified",
-  ].includes(normalized);
+  const normalized = String(value || "").trim().toLowerCase();
+  if (!normalized || isPendingPaymentValue(normalized)) return false;
+  return ["paid", "payment_done", "success", "captured", "verified"].includes(
+    normalized,
+  );
 };
 
 const normalizeCategoryText = (value) =>
@@ -217,7 +220,7 @@ function AnimatedAmount({ value, className, pulseKey, colorful = false }) {
     const controls = animate(motionValue, value, {
       duration: 0.55,
       ease: "easeOut",
-      onUpdate: (latest) => setDisplay(Math.round(latest)),
+      onUpdate: (latest) => setDisplay(roundToPaise(latest)),
     });
 
     return () => controls.stop();
@@ -274,10 +277,10 @@ function PromoCodeCard({
   bibError,
   bibSuccess,
   promoApplying,
+  organisationData,
 }) {
   const [error, setError] = useState("");
-
-
+  const showCouponLab = !Boolean(organisationData?.is_institute_user);
 
   const isApplied = Boolean(promo);
   const isBibApplied = Boolean(bibApplied);
@@ -285,10 +288,11 @@ function PromoCodeCard({
   const message = isApplied
     ? promo?.message || promo?.label || "Coupon applied successfully."
     : error;
-  const bibPreview = String(bibNumber || "").trim() || "ELITE24";
+  const bibPreview = String(bibNumber || "").trim() || "12345";
   const normalizedBibNumber = String(bibNumber || "").trim();
   const [viewPromoTab, setViewPromoTab] = useState(Boolean(promo));
   const hintCutoffLength = Math.max(1, Number(bibHintMaxLength || 5));
+  
   const shouldShowBibHint =
     Boolean(bibHint) && normalizedBibNumber.length < hintCutoffLength;
 
@@ -503,7 +507,9 @@ function PromoCodeCard({
         </div>
       </div>
 
-      <div className="mt-5">
+      {showCouponLab && (
+        <>
+          <div className="mt-5">
         <div className="relative overflow-hidden rounded-2xl border border-[var(--promo-lab-card-border)] bg-[var(--promo-lab-soft-bg)] p-4 sm:p-5 shadow-[var(--promo-lab-card-shadow)]">
           <span
             aria-hidden="true"
@@ -729,14 +735,17 @@ function PromoCodeCard({
           </div>
         </div>
       </div>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 -bottom-2 h-4"
-      >
-        <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 border-t-2 border-dashed border-border" />
-        <span className="absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full bg-surface" />
-        <span className="absolute right-0 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full bg-surface" />
-      </div>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 -bottom-2 h-4"
+          >
+            <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 border-t-2 border-dashed border-border" />
+            <span className="absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full bg-surface" />
+            <span className="absolute right-0 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full bg-surface" />
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -961,8 +970,9 @@ export default function PaymentStep({
   step,
   registerData,
   participantReferenceNo,
+  organisationData,
 }) {
-  console.log(registerData, "registerData");
+console.log(organisationData,"organisationData");
 
   const dispatch = useAppDispatch();
   const paymentOrder = useAppSelector(selectPaymentOrder);
@@ -1021,29 +1031,27 @@ export default function PaymentStep({
   const bibError = bibClientError || bibNumberState?.error || "";
 
   const paidStatusFromData = useMemo(() => {
-    const statusValues = [
-      paymentOrder?.status,
+    const paymentStatusValues = [
       paymentOrder?.payment_status,
-      paymentOrder?.registration_status,
-      savedRegistrationData?.status,
+      paymentOrder?.status,
       savedRegistrationData?.payment_status,
-      registerData?.status,
       registerData?.payment_status,
-      registerData?.registration_status,
-      form?.payment_status,
+      form.payment_status,
     ];
 
-    return statusValues.some(isPaidStatusValue);
+    if (paymentStatusValues.some(isPendingPaymentValue)) return false;
+
+    return (
+      organisationData?.payment_completed === true ||
+      paymentStatusValues.some(isPaidStatusValue)
+    );
   }, [
-    form?.payment_status,
+    form.payment_status,
+    organisationData?.payment_completed,
     paymentOrder?.payment_status,
-    paymentOrder?.registration_status,
     paymentOrder?.status,
     registerData?.payment_status,
-    registerData?.registration_status,
-    registerData?.status,
     savedRegistrationData?.payment_status,
-    savedRegistrationData?.status,
   ]);
 
   const isPaymentCompleted = useMemo(() => {
@@ -1051,11 +1059,24 @@ export default function PaymentStep({
       return paidStatusFromData;
     }
 
-    const localPaid = Boolean(
-      window.localStorage.getItem(paymentCompletionKey),
-    );
-    return localPaid || paidStatusFromData;
-  }, [participantReference, paidStatusFromData, paymentCompletionKey]);
+    const hasPendingServerStatus = [
+      paymentOrder?.payment_status,
+      paymentOrder?.status,
+      registerData?.payment_status,
+      savedRegistrationData?.payment_status,
+    ].some(isPendingPaymentValue);
+    const localPaid = Boolean(window.localStorage.getItem(paymentCompletionKey));
+
+    return !hasPendingServerStatus && (localPaid || paidStatusFromData);
+  }, [
+    participantReference,
+    paidStatusFromData,
+    paymentCompletionKey,
+    paymentOrder?.payment_status,
+    paymentOrder?.status,
+    registerData?.payment_status,
+    savedRegistrationData?.payment_status,
+  ]);
 
   useEffect(() => {
     if (!participantReference || !paymentCompletionKey) return;
@@ -1355,9 +1376,32 @@ export default function PaymentStep({
     return getPromoDiscount(appliedPremiumCoupon, remainingAfterRegular);
   }, [appliedPremiumCoupon, effectivePrice, regularDiscount]);
 
+  const organisationDiscount = useMemo(() => {
+    if (
+      !organisationData?.is_institute_user ||
+      !organisationData?.is_promocode_discount_valid
+    ) {
+      return 0;
+    }
+
+    const configuredDiscount = toFiniteNumber(
+      organisationData?.promocode_discounted_amount,
+    );
+
+    return Math.min(
+      Math.max(configuredDiscount ?? 0, 0),
+      Math.max(Number(effectivePrice) || 0, 0),
+    );
+  }, [
+    effectivePrice,
+    organisationData?.is_institute_user,
+    organisationData?.is_promocode_discount_valid,
+    organisationData?.promocode_discounted_amount,
+  ]);
+
   const totalDiscount = Math.min(
     effectivePrice,
-    regularDiscount + premiumDiscount,
+    regularDiscount + premiumDiscount + organisationDiscount,
   );
   const premiumBibCharge = form.premiumBibApplied ? 500 : 0;
   const payable = Math.max(
@@ -1547,12 +1591,28 @@ export default function PaymentStep({
     if (participantReference)
       params.set("reference", String(participantReference));
     if (payable > 0) params.set("payable", String(payable));
+    if (organisationData?.is_institute_user) {
+      params.set("isInstituteUser", "1");
+      params.set(
+        "instituteDiscountValid",
+        organisationData?.is_promocode_discount_valid ? "1" : "0",
+      );
+      params.set("instituteDiscount", String(organisationDiscount));
+      if (organisationData?.institute_name) {
+        params.set("instituteName", String(organisationData.institute_name));
+      }
+      if (organisationData?.auth_user_id) {
+        params.set("userId", String(organisationData.auth_user_id));
+      }
+    }
 
     const query = params.toString();
     return query ? `/razorpay-popup?${query}` : "/razorpay-popup";
   }, [
     participantReference,
     payable,
+    organisationData,
+    organisationDiscount,
     razorpayAmountPaise,
     razorpayKey,
     razorpayOrderId,
@@ -1644,6 +1704,20 @@ export default function PaymentStep({
       params.set("reference", String(participantReference));
       if (payable > 0) {
         params.set("payable", String(payable));
+      }
+      if (organisationData?.is_institute_user) {
+        params.set("isInstituteUser", "1");
+        params.set(
+          "instituteDiscountValid",
+          organisationData?.is_promocode_discount_valid ? "1" : "0",
+        );
+        params.set("instituteDiscount", String(organisationDiscount));
+        if (organisationData?.institute_name) {
+          params.set("instituteName", String(organisationData.institute_name));
+        }
+        if (organisationData?.auth_user_id) {
+          params.set("userId", String(organisationData.auth_user_id));
+        }
       }
       params.set("ts", String(Date.now()));
 
@@ -1745,7 +1819,7 @@ export default function PaymentStep({
           serverData?.finalAmount ??
           serverData?.payable_amount ??
           serverData?.payableAmount;
-        const normalizedDiscountAmount = toFiniteNumber(discountAmount);
+        const normalizedDiscountAmount = discountAmount;
 
         if (normalizedDiscountAmount !== null && normalizedDiscountAmount > 0) {
           return {
@@ -1932,6 +2006,7 @@ export default function PaymentStep({
                 bibError={bibError}
                 bibSuccess={Boolean(bibNumberState?.success)}
                 promoApplying={isApplyingPremiumCoupon}
+                organisationData={organisationData}
               />
             </div>
 
@@ -1944,14 +2019,14 @@ export default function PaymentStep({
               </dd>
             </div>
 
-            {isCorporate && (
+            {/* {isCorporate && (
               <div className="flex items-center justify-between gap-4">
                 <dt className="text-ink-soft">Team size</dt>
                 <dd className="font-semibold text-foreground">
                   {teamSize?.label ?? "-"}
                 </dd>
               </div>
-            )}
+            )} */}
 
             <AnimatePresence initial={false}>
               {appliedPromo && (
@@ -2067,13 +2142,51 @@ export default function PaymentStep({
                 </dd>
               </div>
             )}
+            {Boolean(organisationData?.is_institute_user) && (
+              <div className="flex items-start justify-between gap-4 rounded-xl border border-accent/15 bg-accent/5 px-3 py-2.5">
+                <dt className="min-w-0 text-ink-soft">
+                  <span className="flex items-center gap-2 font-semibold text-foreground">
+                    <span className="rounded-md bg-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-accent">
+                      SC
+                    </span>
+                    {`Special Discount for ${organisationData?.institute_name || "Organisation discount"}`}
+                  </span>
+                  <span
+                    className={cn(
+                      "mt-1 block text-xs",
+                      organisationData?.is_promocode_discount_valid
+                        ? "text-ink-soft"
+                        : "text-warning",
+                    )}
+                  >
+                    {organisationData?.promocode_discount_message ||
+                      (organisationData?.is_promocode_discount_valid
+                        ? "Organisation discount applied."
+                        : "Organisation discount is not available.")}
+                  </span>
+                </dt>
+                <dd className="flex shrink-0 items-center gap-2 pt-0.5 font-semibold tabular-nums text-accent">
+                  <span aria-hidden="true">-</span>
+                  <AnimatedAmount
+                    value={organisationDiscount}
+                    pulseKey={amountColorTick}
+                  />
+                </dd>
+              </div>
+            )}
 
             <div className="flex items-center justify-between gap-4 border-t border-border/70 pt-3">
               <dt className="font-bold text-foreground">
-                {isCorporate ? "Team total" : "Amount due"}
+                Amount due
+                {/* {isCorporate ? "Team total" : "Amount due"} */}
               </dt>
               <dd className="text-2xl font-black tabular-nums text-foreground">
-                {isCorporate ? (
+                 <AnimatedAmount
+                    value={payable}
+                    pulseKey={amountColorTick}
+                    colorful
+                  />
+                {/* {isCorporate ? (
                   "Confirmed by organizer"
                 ) : (
                   <AnimatedAmount
@@ -2081,7 +2194,7 @@ export default function PaymentStep({
                     pulseKey={amountColorTick}
                     colorful
                   />
-                )}
+                )} */}
               </dd>
             </div>
           </dl>
@@ -2118,7 +2231,7 @@ export default function PaymentStep({
 
               {isCorporate ? (
                 <>
-                  <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+                  {/* <p className="mt-1 text-sm leading-relaxed text-ink-soft">
                     Team pricing needs organizer confirmation before payment.
                   </p>
                   <a
@@ -2126,7 +2239,85 @@ export default function PaymentStep({
                     className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:border-accent/50 hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/20"
                   >
                     Contact organizers
-                  </a>
+                  </a> */}
+                   <>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+                    Pay{" "}
+                    <strong className="text-foreground">
+                      {formatINR(payable)}
+                    </strong>{" "}
+                    for this entry. Razorpay opens in a new tab; check the
+                    amount there before completing payment.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleOpenPaymentPopup}
+                    disabled={isPaymentCompleted}
+                    className={cn(
+                      "mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold shadow-md transition focus-visible:outline-none focus-visible:ring-4 sm:w-auto",
+                      isPaymentCompleted
+                        ? "cursor-not-allowed bg-success/80 text-success-foreground shadow-success/20 focus-visible:ring-success/30"
+                        : "bg-primary text-primary-foreground shadow-primary/15 hover:brightness-105 focus-visible:ring-primary/25",
+                    )}
+                  >
+                    {isPaymentCompleted
+                      ? "Payment Completed"
+                      : "Continue to Secure Payment"}
+                    <ArrowSquareOut
+                      size={17}
+                      weight="bold"
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    className="mt-2 min-h-4 text-xs leading-relaxed text-ink-soft"
+                  >
+                    {paymentLinkOpened
+                      ? "Razorpay opened in a new tab. Return here after checkout to report your payment."
+                      : "Opening Razorpay does not submit this registration or confirm payment."}
+                  </p>
+                  {/* {form.paymentReported ? (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="mt-3 flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 p-3"
+                    >
+                      <Warning
+                        size={19}
+                        weight="fill"
+                        className="mt-0.5 shrink-0 text-warning"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-foreground">
+                          Payment reported - awaiting verification
+                        </p>
+                        <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                          Thanks for letting us know. This is not a verified
+                          payment confirmation; the organizers must confirm your
+                          payment before your entry is complete.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => onChange("paymentReported", false)}
+                          className="mt-2 rounded-md text-xs font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                        >
+                          Undo payment report
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onChange("paymentReported", true)}
+                      className="mt-3 inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground transition hover:border-accent/50 hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                    >
+                      I’ve completed payment
+                    </button>
+                  )} */}
+                </>
                 </>
               ) : (
                 <>
@@ -2213,7 +2404,8 @@ export default function PaymentStep({
         </div>
       </div>
       <AnimatePresence initial={false}>
-        {(appliedPromo || appliedPremiumCoupon) && totalDiscount > 0 && (
+        {(appliedPromo || appliedPremiumCoupon || organisationDiscount > 0) &&
+          totalDiscount > 0 && (
           <motion.div
             key={`promo-success-${couponCelebrationTick}`}
             initial={{ opacity: 0, scale: 0.95, y: 8 }}
@@ -2230,10 +2422,14 @@ export default function PaymentStep({
                 You saved {formatINR(totalDiscount)} on this entry
               </p>
               <p className="text-xs text-ink-soft">
-                {[appliedPromo, appliedPremiumCoupon]
-                  .filter(Boolean)
-                  .map((promoItem) => `${promoItem.label} (${promoItem.code})`)
-                  .join(" · ")}
+                {[
+                  ...[appliedPromo, appliedPremiumCoupon]
+                    .filter(Boolean)
+                    .map((promoItem) => `${promoItem.label} (${promoItem.code})`),
+                  ...(organisationDiscount > 0
+                    ? [organisationData?.institute_name || "Organisation discount"]
+                    : []),
+                ].join(" · ")}
               </p>
             </div>
             <button

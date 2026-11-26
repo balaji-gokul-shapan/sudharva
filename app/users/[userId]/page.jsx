@@ -8,9 +8,10 @@ import {
   Target01Icon,
 } from "@animateicons/react/huge";
 import RunnerRegistrationCard from "./RunnerRegistrationCard";
-import RegistrationStepper from "./RegistrationStepper";
+import RegistrationStepper from "./components/RegistrationStepper";
+import RaceCountdown from "./components/RaceCountdown";
 import { getUserRegistrationServer } from "@/lib/server/getUserRegistration";
-import PendingPaymentPanel from "./PendingPaymentPanel";
+import PendingPaymentPanel from "./components/PendingPaymentPanel";
 import { isRegistrationRecord } from "@/lib/users/registrationPayload";
 import { getUserData } from "./data/userData";
 
@@ -193,29 +194,46 @@ export default async function UserDashboard({ params }) {
   return (
     <>
       <div className="space-y-8">
-        <section className="relative overflow-hidden rounded-3xl border border-border bg-card p-6 text-foreground shadow-sm sm:p-9">
-          <div className="pointer-events-none absolute -right-16 -top-24 size-64 rounded-full bg-accent/20 blur-3xl" />
+        <section className="relative isolate overflow-hidden rounded-[2rem] border border-border bg-card p-5 text-card-foreground shadow-2xl shadow-primary/50 sm:p-8 lg:p-10">
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-accent via-primary to-success" aria-hidden="true" />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-24 -top-32 -z-10 size-96 rounded-full border border-primary/10"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-12 -top-20 -z-10 size-72 rounded-full border border-dashed border-accent/10"
+          />
+          <div className="pointer-events-none absolute -bottom-28 left-1/4 -z-10 size-72 rounded-full bg-accent/10 blur-3xl" aria-hidden="true" />
 
-          <div className="relative">
-            <p className="text-sm font-medium text-accent">
-              SUDHARVA MARATHON · RUNNER PORTAL
-            </p>
+          <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(340px,0.95fr)] lg:items-center lg:gap-10">
+            <div>
+              <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+                <span className="size-1.5 rounded-full bg-success" />
+                Sudharva Marathon · Runner portal
+              </p>
 
-            <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
-              Welcome back, {user.name}
-            </h1>
+              <h1 className="mt-5 text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+                Welcome back,
+                <span className="mt-1 block font-serif font-medium text-accent">
+                  {user.name}
+                </span>
+              </h1>
 
-            <p className="mt-3 max-w-xl text-sm leading-6 text-ink-soft">
-              Your marathon journey, registrations, payments, and race updates -
-              all in one place.
-            </p>
+              <p className="mt-4 max-w-xl text-sm leading-6 text-ink-soft sm:text-base">
+                Your marathon journey, registrations, payments, and race updates -
+                all in one place.
+              </p>
 
-            <Link
-              href={encodedUserId ? `/users/${encodedUserId}/events` : "/users"}
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground transition hover:bg-accent/90"
-            >
-              View My Events <ArrowUpRight01Icon size={18} />
-            </Link>
+              <Link
+                href={encodedUserId ? `/users/${encodedUserId}/events` : "/users"}
+                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/15 transition hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                View My Events <ArrowUpRight01Icon size={18} />
+              </Link>
+            </div>
+
+            <RaceCountdown />
           </div>
         </section>
 
@@ -240,37 +258,63 @@ export default async function UserDashboard({ params }) {
         ))}
       </section> */}
 
-        <section className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-7">
-            <div className="flex items-center justify-between gap-3">
+        <section className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.8fr)]">
+          <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-7">
+            <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-accent/5 blur-2xl" aria-hidden="true" />
+            <div className="relative flex items-start justify-between gap-3">
               <div>
-                <p className="text-sm text-ink-soft">YOUR NEXT RACE</p>
-                <h2 className="mt-2 text-xl font-bold">{user.eventName}</h2>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">
+                  Your race briefing
+                </p>
+                <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">
+                  {user.eventName || "Sudharva Marathon 2027"}
+                </h2>
               </div>
 
-              <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${raceStatusTone}`}>
+              <span className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${raceStatusTone}`}>
                 {raceStatusLabel}
               </span>
             </div>
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              <div className="rounded-xl border border-border bg-muted/50 p-4">
-                <Calendar01Icon className="text-accent" size={20} />
-                <p className="mt-3 text-sm text-ink-soft">Race Category</p>
-                <p className="mt-1 font-semibold">{user.distance}</p>
+            <div className="relative mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="rounded-2xl border border-accent/15 bg-accent/5 p-4">
+                <div className="flex items-center justify-between">
+                  <Calendar01Icon className="text-accent" size={20} />
+                  <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-accent">
+                    Race day
+                  </span>
+                </div>
+                <p className="mt-4 font-serif text-3xl font-bold tracking-tight">
+                  24 <span className="text-xl text-accent">JAN</span>
+                </p>
+                <p className="mt-1 text-xs font-medium text-ink-soft">
+                  Sunday · 2027
+                </p>
               </div>
 
-              <div className="rounded-xl border border-border bg-muted/50 p-4">
-                <Flag01Icon className="text-accent" size={20} />
-                <p className="mt-3 text-sm text-ink-soft">Location</p>
-                <p className="mt-1 font-semibold">{user.location || "Ajeya Stadium, Avadi, Chennai"}</p>
-                <Link 
+              <div className="rounded-2xl border border-border bg-muted/50 p-4">
+                <Target01Icon className="text-primary" size={20} />
+                <p className="mt-4 text-xs font-medium text-ink-soft">
+                  Race category
+                </p>
+                <p className="mt-1 font-semibold">
+                  {user.distance || "Marathon"}
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-border bg-muted/50 p-4 sm:col-span-2 xl:col-span-1">
+                <Flag01Icon className="text-primary" size={20} />
+                <p className="mt-4 text-xs font-medium text-ink-soft">Venue</p>
+                <p className="mt-1 font-semibold">
+                  Ajeya Stadium, Avadi
+                </p>
+                <Link
                   target="_blank"
                   rel="noopener noreferrer"
                   href="https://www.google.com/maps/place/ajeya+stadium/data=!4m2!3m1!1s0x3a52627fc6dca50d:0xad76da86c69d66ca?sa=X&ved=1t:242&ictx=111"
-                  className="mt-1 text-xs text-ink-soft"
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
                 >
-                  Venue for the race
+                  Open venue map <ArrowUpRight01Icon size={14} />
                 </Link>
               </div>
             </div>
@@ -284,7 +328,7 @@ export default async function UserDashboard({ params }) {
               </div>
             ) : null}
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-5">
+            <div className="relative mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-5">
               {/* <div>
               <p className="text-xs text-ink-soft">Registration ID</p>
               <p className="mt-1 font-semibold">{user.registrationId}</p>
@@ -307,10 +351,20 @@ export default async function UserDashboard({ params }) {
             <RunnerRegistrationCard />
             )}
 
-            <div className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-7">
-              <h2 className="text-lg font-bold">Recent Activity</h2>
+            <div className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-7">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-accent">
+                    Your journey
+                  </p>
+                  <h2 className="mt-1 text-lg font-bold">Recent Activity</h2>
+                </div>
+                <span className="rounded-xl bg-primary/5 p-2 text-primary">
+                  <Clock01Icon size={19} />
+                </span>
+              </div>
 
-              <div className="mt-6 space-y-6">
+              <div className="mt-6 space-y-5">
                 <div className="flex gap-3">
                   <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-success/12 text-success">
                     <CheckListIcon size={20} />

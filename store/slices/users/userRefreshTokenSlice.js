@@ -74,9 +74,45 @@ export const applyAuthHeaders = (accessToken) => {
   }
 };
 
+const readAuthCookie = (name) => {
+  if (typeof document === "undefined") return "";
+
+  const entry = document.cookie
+    .split(";")
+    .map((value) => value.trim())
+    .find((value) => value.startsWith(`${name}=`));
+
+  if (!entry) return "";
+
+  const value = entry.slice(name.length + 1);
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
+
 export const readStoredRefreshToken = () => {
   if (typeof window === "undefined") return "";
-  return window.localStorage.getItem(REFRESH_TOKEN_KEY) || "";
+  return (
+    readAuthCookie(REFRESH_TOKEN_COOKIE) ||
+    window.localStorage.getItem(REFRESH_TOKEN_KEY) ||
+    ""
+  );
+};
+
+const isJwtExpired = (token) => {
+  try {
+    const encodedPayload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const paddedPayload = encodedPayload.padEnd(
+      Math.ceil(encodedPayload.length / 4) * 4,
+      "=",
+    );
+    const payload = JSON.parse(atob(paddedPayload));
+    return typeof payload.exp === "number" && payload.exp <= Date.now() / 1000;
+  } catch {
+    return false;
+  }
 };
 
 export const clearStoredAuthTokens = () => {
@@ -95,6 +131,11 @@ export const refreshUserToken = createAsyncThunk(
 
     if (!refresh) {
       return thunkAPI.rejectWithValue("No refresh token available");
+    }
+
+    if (isJwtExpired(refresh)) {
+      thunkAPI.dispatch(clearAuthSession());
+      return thunkAPI.rejectWithValue("Session expired. Please sign in again.");
     }
 
     try {
@@ -127,11 +168,16 @@ export const refreshUserToken = createAsyncThunk(
         refreshToken: tokens.refreshToken || refresh,
       };
     } catch (error) {
-      return thunkAPI.rejectWithValue(
-        extractApiErrorMessage(error, {
-          fallback: "Could not refresh session.",
-        }),
-      );
+      const status = error?.response?.status;
+      const message = extractApiErrorMessage(error, {
+        fallback: "Could not refresh session.",
+      });
+
+      if (status === 400 || status === 401) {
+        thunkAPI.dispatch(clearAuthSession());
+      }
+
+      return thunkAPI.rejectWithValue(message);
     }
   },
 );
@@ -143,8 +189,12 @@ const userRefreshTokenSlice = createSlice({
     hydrateAuthFromStorage: (state) => {
       if (typeof window === "undefined") return;
 
-      const accessToken = window.localStorage.getItem(ACCESS_TOKEN_KEY);
-      const refreshToken = window.localStorage.getItem(REFRESH_TOKEN_KEY);
+      const accessToken =
+        readAuthCookie(ACCESS_TOKEN_COOKIE) ||
+        window.localStorage.getItem(ACCESS_TOKEN_KEY);
+      const refreshToken =
+        readAuthCookie(REFRESH_TOKEN_COOKIE) ||
+        window.localStorage.getItem(REFRESH_TOKEN_KEY);
 
       state.accessToken = accessToken || null;
       state.refreshToken = refreshToken || null;
